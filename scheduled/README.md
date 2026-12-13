@@ -70,7 +70,7 @@ What gets sent:
   check retries.
 - **iPhone backup encryption is off**: the job refuses to back up until it is
   on, once a day.
-- **localfin snapshot failed on omen** / **autotrader snapshot failed on omen**.
+- **localfin / autotrader / hindsight snapshot failed on omen**.
 - **No backup from HOST in 3+ days** / **No iPhone backup from omen in 3+ days**: each job watches its own last success, one reminder a day until a backup succeeds.
 
 ## OMEN specifics
@@ -82,6 +82,12 @@ What gets sent:
 snapshot is usually empty; the live budget.db is on the 3535 and is backed up
 there directly. `Documents/` and `Downloads/` are excluded because they mirror
 the 3535's copies, and `models/` because model weights can be downloaded again.
+
+omp's Hindsight memory database (Postgres in Docker volume `hindsight_pg`, see
+computer-info `devices/omen/hindsight/`) is invisible to the file walk, so the
+script also writes `~/_snapshots/hindsight/hindsight.dump` with `pg_dump -Fc`.
+Restore it into a running stack with
+`docker exec -i hindsight-db-1 pg_restore -p 5433 -U hindsight -d hindsight --clean < hindsight.dump`.
 
 ## iPhone backup (OMEN)
 

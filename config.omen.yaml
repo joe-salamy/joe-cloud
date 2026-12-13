@@ -167,6 +167,7 @@ include_path_patterns:
   - ".omp/agent/sessions/*.jsonl" # Session transcripts, any depth
   - ".omp/agent/sessions/*.md" # Subagent outputs saved beside the transcripts
   - ".omp/agent/memories/**" # Agent memories and rollout summaries
+  - ".local/share/omp-memory-archive/**" # Raw omp local-backend memory archived at the 2026-12-12 Hindsight migration
   - ".omp/agent/config.yml" # Harness config
   - ".omp/HISTORY*" # Top-level history docs (HISTORY-*.md, HISTORY-*.txt)
   - ".omp/rename-agent-*.py" # Top-level helper scripts

@@ -32,20 +32,32 @@ os.replace(tmp, dest)
 PY
 }
 
-# snapshot NAME SRC DEST — snapshot_sqlite, reporting a failure to the inbox.
+# snapshot_pg DEST — pg_dump (custom format) of omp's Hindsight memory database, which lives in a
+# Docker volume the file walk can't see (computer-info devices/omen/hindsight). Restore:
+# docker exec -i hindsight-db-1 pg_restore -p 5433 -U hindsight -d hindsight --clean < DEST
+snapshot_pg() {
+  mkdir -p "$(dirname "$1")" &&
+    docker exec hindsight-db-1 pg_dump -p 5433 -U hindsight -Fc hindsight >"$1.tmp" &&
+    mv "$1.tmp" "$1"
+}
+
+# snapshot NAME DEST CMD... — run CMD (which writes DEST), reporting a failure to the inbox.
 snapshot() {
-  local name=$1 err
-  if ! err=$(snapshot_sqlite "$2" "$3" 2>&1); then
+  local name=$1 dest=$2 err
+  shift 2
+  if ! err=$("$@" 2>&1); then
     log "$name snapshot failed: $err"
-    printf '# %s snapshot failed on %s\n\n```text\n%s\n```\n\nThe backup still ran, but it holds the previous snapshot of %s.\n' \
-      "$name" "$HOST" "$err" "$(basename "$2")" | notify "drive-backup" "$name snapshot failed on $HOST"
+    printf '# %s snapshot failed on %s\n\n```text\n%s\n```\n\nThe backup still ran, but it holds the previous snapshot in %s.\n' \
+      "$name" "$HOST" "$err" "$dest" | notify "drive-backup" "$name snapshot failed on $HOST"
   fi
 }
 
-snapshot localfin "$HOME/Code/localfin-ai/data/budget.db" \
-  "$SNAPSHOTS/localfin-ai/budget.db"
-snapshot autotrader "$HOME/Code/autotrader/data/executor.db" \
-  "$SNAPSHOTS/autotrader/executor.db"
+snapshot localfin "$SNAPSHOTS/localfin-ai/budget.db" \
+  snapshot_sqlite "$HOME/Code/localfin-ai/data/budget.db" "$SNAPSHOTS/localfin-ai/budget.db"
+snapshot autotrader "$SNAPSHOTS/autotrader/executor.db" \
+  snapshot_sqlite "$HOME/Code/autotrader/data/executor.db" "$SNAPSHOTS/autotrader/executor.db"
+snapshot hindsight "$SNAPSHOTS/hindsight/hindsight.dump" \
+  snapshot_pg "$SNAPSHOTS/hindsight/hindsight.dump"
 
 repo_check
 run_backup "$REPO/config.omen.yaml" drive-backup-nightly.service
