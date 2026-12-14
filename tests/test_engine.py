@@ -1198,6 +1198,28 @@ class TestBackupEngineProfileFolders:
             "parent_id",
         )
 
+    def test_nested_parent_path_creates_each_level(self) -> None:
+        config = Config(
+            profile_name="laptop-a",
+            drive_parent_folder_name="Computer Backups/Archive",
+        )
+        engine = BackupEngine(config, collect_machine_state_snapshot=False)
+        mock_drive = MagicMock()
+        mock_drive.get_or_create_folder.side_effect = [
+            "backups_id",
+            "archive_id",
+            "profile_id",
+        ]
+        engine.drive = mock_drive
+
+        assert engine._resolve_backup_folder() == "profile_id"
+        assert engine.stats.drive_parent_folder_id == "archive_id"
+        assert [c.args for c in mock_drive.get_or_create_folder.call_args_list] == [
+            ("Computer Backups",),
+            ("Archive", "backups_id"),
+            ("laptop-a", "archive_id"),
+        ]
+
 
 class TestBackupEnginePrune:
     def test_prune_success_trashes_drive_file_and_removes_manifest(

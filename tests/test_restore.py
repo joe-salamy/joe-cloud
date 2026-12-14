@@ -204,6 +204,52 @@ class TestRestore:
         with pytest.raises(RuntimeError, match="No manifest snapshot found on Drive"):
             restore_backup(_config(tmp_path), str(tmp_path / "out"))
 
+    def test_nested_parent_path_walks_each_folder(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        manifest = _build_manifest()
+        drive = _make_fake_drive(tmp_path, manifest)
+        lookups: list[tuple[str, str | None]] = []
+
+        def find_folder(name: str, parent_id: str | None = None) -> str | None:
+            lookups.append((name, parent_id))
+            return f"{name}_id"
+
+        monkeypatch.setattr(drive, "find_folder", find_folder)
+        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        config = _config(tmp_path)
+        config.drive_parent_folder_name = "Computer Backups/Archive"
+
+        result = restore_backup(config, str(tmp_path / "out"), dry_run=True)
+
+        assert result["files_restored"] == 1
+        assert lookups == [
+            ("Computer Backups", None),
+            ("Archive", "Computer Backups_id"),
+            ("laptop-a", "Archive_id"),
+            ("_meta", "laptop-a_id"),
+        ]
+
+    def test_missing_intermediate_parent_folder_raises(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        manifest = _build_manifest()
+        drive = _make_fake_drive(tmp_path, manifest)
+        lookups: list[str] = []
+
+        def find_folder(name: str, parent_id: str | None = None) -> str | None:
+            lookups.append(name)
+            return None if name == "Archive" else f"{name}_id"
+
+        monkeypatch.setattr(drive, "find_folder", find_folder)
+        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        config = _config(tmp_path)
+        config.drive_parent_folder_name = "Computer Backups/Archive"
+
+        with pytest.raises(RuntimeError, match="No manifest snapshot found on Drive"):
+            restore_backup(config, str(tmp_path / "out"))
+        assert lookups == ["Computer Backups", "Archive"]
+
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
 class TestGitRepoRestore:

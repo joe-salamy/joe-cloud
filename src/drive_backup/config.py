@@ -183,6 +183,7 @@ class Config:
 
         self.profile_name = self.profile_name.strip()
         _validate_profile_name(self.profile_name)
+        _validate_drive_parent_folder_name(self.drive_parent_folder_name)
         if self.manifest_path == DEFAULT_MANIFEST_PATH:
             self.manifest_path = (
                 f"~/.drive-backup/profiles/{self.profile_name}/manifest.json"
@@ -240,6 +241,11 @@ class Config:
     def resumable_threshold_bytes(self) -> int:
         return int(self.resumable_threshold_mb * 1024 * 1024)
 
+    @property
+    def drive_parent_folder_parts(self) -> list[str]:
+        """Folder names from My Drive down to the folder holding the profile."""
+        return self.drive_parent_folder_name.split("/")
+
     def get_size_limit_bytes(self, extension: str) -> int | None:
         """Return the size limit in bytes for a given file extension.
 
@@ -266,6 +272,18 @@ def _validate_profile_name(profile_name: str) -> None:
         raise ValueError("profile_name must not contain slashes")
     if any(ord(char) < 32 for char in profile_name):
         raise ValueError("profile_name must not contain control characters")
+
+
+def _validate_drive_parent_folder_name(name: str) -> None:
+    """Validate a '/'-separated Drive folder path such as 'Backups/Archive'."""
+    if any(not part.strip() for part in name.split("/")):
+        raise ValueError(
+            "drive_parent_folder_name must be folder names separated by '/'"
+        )
+    if "\\" in name:
+        raise ValueError("drive_parent_folder_name must not contain backslashes")
+    if any(ord(char) < 32 for char in name):
+        raise ValueError("drive_parent_folder_name must not contain control characters")
 
 
 _STRING_FIELDS = {

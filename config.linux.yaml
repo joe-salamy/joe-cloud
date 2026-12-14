@@ -9,7 +9,8 @@
 # Relative paths line up (checked 2026-09-28: 7,827 files / 8.9 GB byte-
 # identical), so the first run seeded from the Drive manifest snapshot and
 # skipped them by MD5. The Windows-only files were moved on 2026-11-06 to
-# "Computer Backups/inspiron-3535-windows-archive" (restore with
+# "Computer Backups/inspiron-3535-windows-archive", now under
+# "Computer Backups/Archive" (restore with
 # config.3535-windows-archive.yaml), so --prune, --prune-trash and
 # --prune-excluded now only touch files this Linux install backed up.
 

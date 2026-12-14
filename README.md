@@ -25,13 +25,24 @@ otherwise `$DRIVE_BACKUP_CONFIG`, otherwise `./config.yaml`. Keep one tracked
 template per OS (`config.example.yaml`, `config.wsl.yaml`, `config.linux.yaml`)
 and give each laptop its own default via the env var or a local (gitignored)
 `config.yaml` copy — no source edits per machine.
-`config.3535-windows-archive.yaml` is restore-only: it points at the frozen
-Drive folder holding the 3535's Windows-only files
-(`drive-backup --config config.3535-windows-archive.yaml --restore --output PATH`).
-`config.3535-restore-archive.yaml` is the same kind of frozen archive: the 3535's
-old `~/restore` tree (the 2026-09-01 restores of its Windows profile and WSL home),
-uploaded once on 2026-11-24 and then deleted locally. Never run a backup or prune
-with it; restore with `--config config.3535-restore-archive.yaml --restore --output PATH`.
+
+Retired profiles live under `Computer Backups/Archive` and each has a
+restore-only config (`backup_root` points nowhere, so a backup or prune with it
+does nothing). Restore with `drive-backup --config CONFIG --restore --output PATH`:
+
+- `config.3535-windows-archive.yaml`: the 3535's Windows-only files.
+- `config.3535-restore-archive.yaml`: the 3535's old `~/restore` tree (the
+  2026-09-01 restores of its Windows profile and WSL home), uploaded once on
+  2026-11-24 and then deleted locally.
+- `config.3535-wsl-archive.yaml`: the 3535's WSL home, last backed up 2026-09-02.
+- `config.3590-archive.yaml`: the 3590's Windows profile, backed up 2026-08-26
+  before it became a barebones machine.
+
+To retire another profile, drag its folder into `Computer Backups/Archive` in
+the Drive UI and add a restore-only config with
+`drive_parent_folder_name: "Computer Backups/Archive"`. Folders are found by
+name, so a moved folder is invisible until its config's parent path matches.
+
 `config.iphone.yaml` uploads OMEN's iPhone backup (libimobiledevice
 `idevicebackup2`, over Wi-Fi or USB) as its own profile; see `scheduled/README.md`.
 
@@ -39,7 +50,7 @@ Edit `config.yaml` before running a backup:
 
 - `backup_root`: profile directory to scan; blank means the current user's home directory.
 - `profile_name`: required per-machine name used for Drive folders and default manifest paths.
-- `drive_parent_folder_name`: parent folder in Google Drive.
+- `drive_parent_folder_name`: parent folder in Google Drive; a `/`-separated path (`Computer Backups/Archive`) nests folders.
 - `credentials_path`: local OAuth client JSON path; default is `credentials.json`.
 - `token_path`: local OAuth token path; default is `~/.drive-backup/token.json`.
 - `secrets_key_path`: path to AES-256-GCM key for encrypted secrets; default is `~/.drive-backup/secrets.key` (never uploaded, see `drive-backup --generate-secrets-key`). `encrypt_secrets: true` (default) encrypts `.env`/`*.env`, `secrets.toml`, `credentials.json`, `token.json`, `id_rsa*`, `*.pem`, `.boto`, `.claude.json*` and files under `.ssh`/`.azure`/`.gemini`/`.android`/`.aitk`/`.cisco` as `*.enc` on Drive. When a file switches between plaintext and encrypted, the old Drive copy is trashed after the new one uploads.

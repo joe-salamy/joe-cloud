@@ -13,7 +13,8 @@
 backup_root: "/nonexistent/inspiron-3535-windows-archive"
 
 profile_name: "inspiron-3535-windows-archive"
-drive_parent_folder_name: "Computer Backups"
+# Moved under "Computer Backups/Archive" on 2026-12-13 (folder IDs unchanged).
+drive_parent_folder_name: "Computer Backups/Archive"
 
 # Manifest auto-derives to
 # ~/.drive-backup/profiles/inspiron-3535-windows-archive/manifest.json; a fresh

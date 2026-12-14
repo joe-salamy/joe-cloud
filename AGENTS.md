@@ -79,7 +79,12 @@ snapshots, or saves the manifest.
   separators are normalized) and are **case-sensitive**.
 - Drive layout: `<drive_parent_folder_name>/<profile_name>/` mirrors the local
   tree; `_meta/manifest.json` holds the dedup snapshot used by
-  `--restore`; `_reports/` holds uploaded reports.
+  `--restore`; `_reports/` holds uploaded reports. `drive_parent_folder_name`
+  may be a `/`-separated path; retired profiles live under
+  `Computer Backups/Archive/`. Lookup is by name, so a profile folder moved on
+  Drive needs its config's parent path changed too. The tool sees only folders
+  it created (`drive.file`), so it must create any new parent folder; a Drive UI
+  move of an existing folder is fine because IDs survive moves.
 - Local state: `~/.drive-backup/profiles/<profile_name>/manifest.json`
   (default), `~/.drive-backup/token.json`, `~/.drive-backup/secrets.key`.
   All writes go through `utils.atomic_write_json`.
@@ -158,9 +163,11 @@ snapshots, or saves the manifest.
 - One tracked template per host/OS: `config.example.yaml` (Windows),
   `config.wsl.yaml`, `config.linux.yaml`, `config.omen.yaml`. Machine identity
   comes from `profile_name`; never fork code per machine.
-- `config.3535-windows-archive.yaml` is restore-only: `backup_root` points at a
+- `config.3535-windows-archive.yaml`, `config.3535-restore-archive.yaml`,
+  `config.3535-wsl-archive.yaml` and `config.3590-archive.yaml` are
+  restore-only, under `Computer Backups/Archive`: `backup_root` points at a
   nonexistent path by design so a mistaken backup run uploads and prunes
-  nothing. Never point it at a real tree.
+  nothing. Never point them at a real tree.
 - `config.iphone.yaml` mirrors an `idevicebackup2` backup folder (OMEN,
   `scheduled/iphone-backup.sh`). It must keep no exclusions and
   `max_file_size_mb: null`: one skipped hashed file makes the whole iPhone

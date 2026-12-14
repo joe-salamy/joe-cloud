@@ -248,9 +248,12 @@ def restore_backup(
     )
     drive.authenticate()
 
-    # Mirror the engine's layout: parent folder -> profile folder -> _meta
-    parent_id = drive.find_folder(config.drive_parent_folder_name)
-    root_id = parent_id and drive.find_folder(config.profile_name, parent_id)
+    # Mirror the engine's layout: parent folder path -> profile folder -> _meta
+    root_id: str | None = None
+    for name in (*config.drive_parent_folder_parts, config.profile_name):
+        root_id = drive.find_folder(name, root_id)
+        if root_id is None:
+            break
     meta_id = root_id and drive.find_folder("_meta", root_id)
     found = (
         drive.find_file_by_name_and_parent("manifest.json", meta_id)

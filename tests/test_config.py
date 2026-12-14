@@ -88,6 +88,19 @@ class TestConfigDefaults:
         with pytest.raises(ValueError, match="control"):
             Config(profile_name="lap\ntop")
 
+    def test_parent_folder_path_splits_into_nested_folders(self) -> None:
+        config = Config(
+            profile_name="laptop-a", drive_parent_folder_name="Backups/Archive"
+        )
+        assert config.drive_parent_folder_parts == ["Backups", "Archive"]
+
+    @pytest.mark.parametrize(
+        "name", ["", "Backups/", "/Backups", "Backups//Archive", "Backups/ "]
+    )
+    def test_rejects_empty_parent_folder_segment(self, name: str) -> None:
+        with pytest.raises(ValueError, match="separated by '/'"):
+            Config(profile_name="laptop-a", drive_parent_folder_name=name)
+
     def test_rejects_invalid_numeric_values(self) -> None:
         with pytest.raises(ValueError, match="writes_per_second"):
             Config(profile_name="laptop-a", writes_per_second=-1)

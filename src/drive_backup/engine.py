@@ -449,9 +449,10 @@ class BackupEngine:
         """Return the Drive folder ID used as the backup root."""
         assert self.drive is not None
 
-        parent_id = self.drive.get_or_create_folder(
-            self.config.drive_parent_folder_name
-        )
+        parts = self.config.drive_parent_folder_parts
+        parent_id = self.drive.get_or_create_folder(parts[0])
+        for name in parts[1:]:
+            parent_id = self.drive.get_or_create_folder(name, parent_id)
         self.stats.drive_parent_folder_id = parent_id
         return self.drive.get_or_create_folder(self.config.profile_name, parent_id)
 

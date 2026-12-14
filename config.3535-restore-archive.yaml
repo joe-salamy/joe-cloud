@@ -28,7 +28,8 @@ max_file_size_mb: 100000
 exclude_symlinks: true
 
 profile_name: "inspiron-3535-restore-archive"
-drive_parent_folder_name: "Computer Backups"
+# Moved under "Computer Backups/Archive" on 2026-12-13 (folder IDs unchanged).
+drive_parent_folder_name: "Computer Backups/Archive"
 
 # Manifest auto-derives to
 # ~/.drive-backup/profiles/inspiron-3535-restore-archive/manifest.json; a fresh
