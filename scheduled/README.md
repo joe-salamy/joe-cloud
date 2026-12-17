@@ -154,6 +154,13 @@ Wi-Fi alike (seen on iOS 27.2.1, 2026-12-11: "Waiting for passcode to be
 entered on the device" in `idevicebackup2.log`). The run waits until it is
 entered on the phone, so a daily backup needs one tap-and-passcode from you.
 
+`iphone-backup.sh` stops `idevicebackup2` when `idevicebackup2.log` stops
+growing for 10 minutes (default `IPHONE_IDLE_TIMEOUT=600`, e.g. Wi-Fi dropped
+mid-backup or an unanswered passcode prompt) or when the backup has run for 6
+hours (`IPHONE_MAX_TIMEOUT=21600`). The failed run exits, so the hourly timer
+retries and the stale reminder can fire instead of a hung oneshot blocking
+both. Override either in `systemctl --user edit drive-backup-iphone.service`.
+
 Restore (new or wiped phone, plugged in, during or after setup). The Drive copy
 is a standard encrypted Finder/iTunes backup, so a Mac or Windows PC can also
 restore it: copy the restored `<UDID>` folder into Finder's/Apple Devices'

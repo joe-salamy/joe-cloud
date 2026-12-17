@@ -15,6 +15,11 @@ source "$(dirname "$0")/lib.sh"
 
 PHONE_DIR="$HOME/Backups/iphone" # backup_root in config.iphone.yaml
 PHONE_LOG="$STATE_DIR/idevicebackup2.log"
+# Stop idevicebackup2 when its log stops growing (Wi-Fi dropped mid-backup or
+# a passcode prompt that never gets answered) or it runs too long, so the
+# oneshot exits and the hourly timer and stale reminder keep working.
+IDLE_TIMEOUT=${IPHONE_IDLE_TIMEOUT:-600}
+MAX_TIMEOUT=${IPHONE_MAX_TIMEOUT:-21600}
 if ! find_iphone && ! { restart_netmuxd && find_iphone; }; then
   log "no iPhone on Wi-Fi or USB; nothing backed up or uploaded"
   exit 1
@@ -38,7 +43,41 @@ fi
 mkdir -p "$PHONE_DIR"
 log "backing up the iPhone over $IPHONE_VIA into $PHONE_DIR (live output: $PHONE_LOG)"
 status=0
-env "${IPHONE_ENV[@]}" idevicebackup2 "${IPHONE_ARGS[@]}" backup "$PHONE_DIR" >"$PHONE_LOG" 2>&1 || status=$?
+env "${IPHONE_ENV[@]}" idevicebackup2 "${IPHONE_ARGS[@]}" backup "$PHONE_DIR" >"$PHONE_LOG" 2>&1 &
+pid=$!
+started=$(date +%s)
+last_activity=$started
+last_size=-1
+while kill -0 "$pid" 2>/dev/null; do
+  sleep 1
+  kill -0 "$pid" 2>/dev/null || break
+  now=$(date +%s)
+  size=$(stat -c %s "$PHONE_LOG" 2>/dev/null || echo "$last_size")
+  if [[ $size != "$last_size" ]]; then
+    last_size=$size
+    last_activity=$now
+  fi
+  if ((now - started >= MAX_TIMEOUT)); then
+    log "idevicebackup2 ran for ${MAX_TIMEOUT}s; stopping it"
+  elif ((now - last_activity >= IDLE_TIMEOUT)); then
+    log "idevicebackup2 wrote nothing for ${IDLE_TIMEOUT}s; stopping it"
+  else
+    continue
+  fi
+  kill -TERM "$pid" 2>/dev/null
+  for _ in {1..10}; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1
+  done
+  kill -KILL "$pid" 2>/dev/null
+  wait "$pid" 2>/dev/null
+  status=124
+  break
+done
+if ((status == 0)); then
+  wait "$pid"
+  status=$?
+fi
 if ((status)); then
   tail -n 20 "$PHONE_LOG"
   log "idevicebackup2 failed (exit $status); nothing uploaded, the next hourly check retries"
