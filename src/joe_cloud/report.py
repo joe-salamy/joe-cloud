@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TypedDict
 
-from drive_backup.machine_state import CollectorOutcome
-from drive_backup.utils import human_size
+from joe_cloud.machine_state import CollectorOutcome
+from joe_cloud.utils import human_size
 
 
 class SkippedFileRow(TypedDict):

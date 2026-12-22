@@ -1,17 +1,17 @@
 ---
 name: backup-pipeline-flow
-description: Use when changing the drive-backup CLI, BackupEngine orchestration, upload/prune flow, or progress/report handoff between scanner, dedup, Drive API, and report generation.
+description: Use when changing the joe-cloud CLI, BackupEngine orchestration, upload/prune flow, or progress/report handoff between scanner, dedup, Drive API, and report generation.
 ---
 
 # Backup Pipeline Flow
 
 ## Read first
 
-Use this skill before editing `src/drive_backup/cli.py`, `engine.py`, or behavior that crosses module boundaries.
+Use this skill before editing `src/joe_cloud/cli.py`, `engine.py`, or behavior that crosses module boundaries.
 
 ## Repo flow
 
-- Entry point: `drive-backup = drive_backup.cli:main` in `pyproject.toml`.
+- Entry point: `joe-cloud = joe_cloud.cli:main` in `pyproject.toml`.
 - CLI loads `config.yaml`, builds `BackupEngine`, runs `engine.run()`, and prints report summaries.
 - Engine order: `scanner.scan(config)` -> `dedup.needs_upload()` -> `DriveAPI` upload/update/trash -> manifest update -> `report.generate_report()` and `save_report()`.
 - Dry-run must not authenticate, upload, prune, or save manifest changes for would-be operations.
@@ -33,7 +33,7 @@ Run focused tests for touched flow:
 pytest tests/test_cli.py tests/test_engine.py tests/test_report.py
 ```
 
-Run `drive-backup --dry-run` only when local `config.yaml` is safe for the current machine.
+Run `joe-cloud --dry-run` only when local `config.yaml` is safe for the current machine.
 
 ## Sources
 

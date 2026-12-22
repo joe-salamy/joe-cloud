@@ -1,6 +1,6 @@
-# drive-profile-backup
+# joeCloud
 
-Windows-focused Python CLI for incremental Google Drive backups of a user profile. `drive-backup` refreshes restore-oriented Windows and WSL machine-state inventories, scans the configured profile root, applies exclusions and size limits, skips unchanged files with a manifest-backed mtime/size/MD5 check, uploads changed files to Google Drive, and writes JSON backup reports.
+Windows-focused Python CLI for incremental Google Drive backups of a user profile. `joe-cloud` refreshes restore-oriented Windows and WSL machine-state inventories, scans the configured profile root, applies exclusions and size limits, skips unchanged files with a manifest-backed mtime/size/MD5 check, uploads changed files to Google Drive, and writes JSON backup reports.
 
 ## Prerequisites
 
@@ -20,15 +20,15 @@ pip install -e ".[dev]"
 copy config.example.yaml config.yaml
 ```
 
-Per-machine configs: `drive-backup` picks `--config PATH` when given,
-otherwise `$DRIVE_BACKUP_CONFIG`, otherwise `./config.yaml`. Keep one tracked
+Per-machine configs: `joe-cloud` picks `--config PATH` when given,
+otherwise `$JOE_CLOUD_CONFIG`, otherwise `./config.yaml`. Keep one tracked
 template per OS (`config.example.yaml`, `config.wsl.yaml`, `config.linux.yaml`)
 and give each laptop its own default via the env var or a local (gitignored)
 `config.yaml` copy — no source edits per machine.
 
-Retired profiles live under `Computer Backups/Archive` and each has a
+Retired profiles live under `joeCloud/Archive` and each has a
 restore-only config (`backup_root` points nowhere, so a backup or prune with it
-does nothing). Restore with `drive-backup --config CONFIG --restore --output PATH`:
+does nothing). Restore with `joe-cloud --config CONFIG --restore --output PATH`:
 
 - `config.3535-windows-archive.yaml`: the 3535's Windows-only files.
 - `config.3535-restore-archive.yaml`: the 3535's old `~/restore` tree (the
@@ -38,9 +38,9 @@ does nothing). Restore with `drive-backup --config CONFIG --restore --output PAT
 - `config.3590-archive.yaml`: the 3590's Windows profile, backed up 2026-08-26
   before it became a barebones machine.
 
-To retire another profile, drag its folder into `Computer Backups/Archive` in
+To retire another profile, drag its folder into `joeCloud/Archive` in
 the Drive UI and add a restore-only config with
-`drive_parent_folder_name: "Computer Backups/Archive"`. Folders are found by
+`drive_parent_folder_name: "joeCloud/Archive"`. Folders are found by
 name, so a moved folder is invisible until its config's parent path matches.
 
 `config.iphone.yaml` uploads OMEN's iPhone backup (libimobiledevice
@@ -50,10 +50,10 @@ Edit `config.yaml` before running a backup:
 
 - `backup_root`: profile directory to scan; blank means the current user's home directory.
 - `profile_name`: required per-machine name used for Drive folders and default manifest paths.
-- `drive_parent_folder_name`: parent folder in Google Drive; a `/`-separated path (`Computer Backups/Archive`) nests folders.
+- `drive_parent_folder_name`: parent folder in Google Drive; a `/`-separated path (`joeCloud/Archive`) nests folders.
 - `credentials_path`: local OAuth client JSON path; default is `credentials.json`.
-- `token_path`: local OAuth token path; default is `~/.drive-backup/token.json`.
-- `secrets_key_path`: path to AES-256-GCM key for encrypted secrets; default is `~/.drive-backup/secrets.key` (never uploaded, see `drive-backup --generate-secrets-key`). `encrypt_secrets: true` (default) encrypts `.env`/`*.env`, `secrets.toml`, `credentials.json`, `token.json`, `id_rsa*`, `*.pem`, `.boto`, `.claude.json*` and files under `.ssh`/`.azure`/`.gemini`/`.android`/`.aitk`/`.cisco` as `*.enc` on Drive. When a file switches between plaintext and encrypted, the old Drive copy is trashed after the new one uploads.
+- `token_path`: local OAuth token path; default is `~/.joe-cloud/token.json`.
+- `secrets_key_path`: path to AES-256-GCM key for encrypted secrets; default is `~/.joe-cloud/secrets.key` (never uploaded, see `joe-cloud --generate-secrets-key`). `encrypt_secrets: true` (default) encrypts `.env`/`*.env`, `secrets.toml`, `credentials.json`, `token.json`, `id_rsa*`, `*.pem`, `.boto`, `.claude.json*` and files under `.ssh`/`.azure`/`.gemini`/`.android`/`.aitk`/`.cisco` as `*.enc` on Drive. When a file switches between plaintext and encrypted, the old Drive copy is trashed after the new one uploads.
 - `machine_state_collectors`: ordered list of generated Windows/WSL inventories to refresh; the example lists every supported collector. An empty list skips the refresh and writes no `_machine_state/`.
 - `max_file_size_mb`: default size cap for types not in `size_limits_by_type`/`no_size_limit`; `null` means no cap.
 - `upload_workers`: parallel Drive upload workers; defaults to 8 (`config.example.yaml`) and 16 in the workstation `config.yaml`.
@@ -62,23 +62,23 @@ Edit `config.yaml` before running a backup:
 - `resumable_threshold_mb`: files larger than this use resumable uploads; defaults to 5 MB.
 - `prune_protected_paths`: glob list of manifest paths that `--prune`, `--prune-trash` and `--prune-excluded` must leave on Drive even when the local file is gone (matched like `exclude_path_patterns`, where `*` spans `/`). Use it for deleted files whose only remaining copy is on Drive.
 
-Encrypted secrets: first backup with `encrypt_secrets: true` auto-generates `~/.drive-backup/secrets.key` (`0o600`, 32 bytes, also accepted as hex/base64). **Save it offline** — `drive-backup --generate-secrets-key` prints Hex/Base64 once; without it `*.enc` files on Drive cannot be decrypted. The key file and `~/.drive-backup/` are never uploaded. Restore decrypts by default (`--decrypt`, `--decrypt-key PATH`, `--no-decrypt` to keep `.enc`, `--no-encrypt-secrets` to skip secrets on backup). See `docs/03-secrets.md`.
+Encrypted secrets: first backup with `encrypt_secrets: true` auto-generates `~/.joe-cloud/secrets.key` (`0o600`, 32 bytes, also accepted as hex/base64). **Save it offline** — `joe-cloud --generate-secrets-key` prints Hex/Base64 once; without it `*.enc` files on Drive cannot be decrypted. The key file and `~/.joe-cloud/` are never uploaded. Restore decrypts by default (`--decrypt`, `--decrypt-key PATH`, `--no-decrypt` to keep `.enc`, `--no-encrypt-secrets` to skip secrets on backup). See `docs/03-secrets.md`.
 
 Performance: uploads use a bounded worker pool (`upload_workers` with at most `2 * upload_workers` in-flight tasks). The local manifest checkpoints every ~30 seconds and on clean completion or `Ctrl+C`; a hard stop may repeat at most ~30 seconds of completed uploads, reconciled by name/parent on the next run. For NTFS backup roots, prefer native Windows Python/PowerShell; reading `/mnt/c` through WSL adds filesystem-bridge overhead that concurrency cannot remove.
 
 ## Run
 
 ```powershell
-drive-backup --dry-run
-drive-backup
-drive-backup --full
-drive-backup --prune
-drive-backup --dry-run --prune-excluded
-drive-backup --verbose
-drive-backup --skip-machine-state
-drive-backup --generate-secrets-key
-drive-backup --no-encrypt-secrets   # skip secrets (old behavior)
-drive-backup --restore --output $HOME\restore   # decrypts *.enc by default
+joe-cloud --dry-run
+joe-cloud
+joe-cloud --full
+joe-cloud --prune
+joe-cloud --dry-run --prune-excluded
+joe-cloud --verbose
+joe-cloud --skip-machine-state
+joe-cloud --generate-secrets-key
+joe-cloud --no-encrypt-secrets   # skip secrets (old behavior)
+joe-cloud --restore --output $HOME\restore   # decrypts *.enc by default
 ```
 
 Flags:
@@ -90,15 +90,15 @@ Flags:
 - Trash pruning (`--prune-trash`, `--prune-excluded`) trashes a Drive folder whole when no tracked file under it is still kept (paths compared case-insensitively, like Drive names); otherwise files go one by one. Trashed folders are listed in `pruned_folders`. Up to 8 Drive trash calls run at once.
 - `--verbose`: print per-file actions and DEBUG logs.
 - `--skip-machine-state`: do not refresh generated inventories. Existing snapshots remain eligible for ordinary scan, deduplication, and upload.
-- `--config PATH`: use this config file. Overrides `$DRIVE_BACKUP_CONFIG`.
-- `--generate-secrets-key`: generate and display the AES-256-GCM secrets key (`~/.drive-backup/secrets.key`) and exit — red panel if new (shown once), green if existing.
+- `--config PATH`: use this config file. Overrides `$JOE_CLOUD_CONFIG`.
+- `--generate-secrets-key`: generate and display the AES-256-GCM secrets key (`~/.joe-cloud/secrets.key`) and exit — red panel if new (shown once), green if existing.
 - `--no-encrypt-secrets`: do not encrypt secret files; they will be skipped (old "never in Drive" behavior).
 - `--restore --output PATH [--decrypt|--no-decrypt] [--decrypt-key PATH] [--force]`: download non-pruned files from Drive's `manifest.json` snapshot under `_meta/`; decrypts `*.enc` by default using `secrets_key_path` or `--decrypt-key`; `--no-decrypt` keeps `.enc`.
 Machine-state refresh is default-on. Generated JSON files live under `<backup_root>/_machine_state/`, are scanned and uploaded under the Drive profile like ordinary files, and obey all configured scanner exclusions and size limits. Collector failures warn and continue the ordinary backup; a failed collector retains its prior local output when possible and protects its prior remote manifest entry from pruning. WSL collection may start every registered distribution, including stopped distributions.
 
 Machine-state outputs intentionally contain unredacted diagnostics. Environment values can include API keys and other secrets; inventories can also contain network addresses, usernames, domains, serial numbers, package sources, service accounts/paths, and scheduled-task arguments. The feature inventories state only and does not copy arbitrary credential or configuration files from outside `backup_root`.
 
-Files upload under `drive_parent_folder_name/profile_name/` and reports go under that Drive profile folder's `_reports` folder. Local profile-mode state defaults to `~/.drive-backup/profiles/<profile_name>/manifest.json` unless `manifest_path` is set.
+Files upload under `drive_parent_folder_name/profile_name/` and reports go under that Drive profile folder's `_reports` folder. Local profile-mode state defaults to `~/.joe-cloud/profiles/<profile_name>/manifest.json` unless `manifest_path` is set.
 
 ## Scheduled runs
 
@@ -138,7 +138,7 @@ black src tests scripts
 
 ## Environment variables
 
-`DRIVE_BACKUP_CONFIG`: default config file when `--config` is not given
+`JOE_CLOUD_CONFIG`: default config file when `--config` is not given
 (e.g. `config.linux.yaml`). Falls back to `./config.yaml`. Per-machine shell
 setup, never committed. `credentials.json`, token, and manifests remain
 file-based local state as above.

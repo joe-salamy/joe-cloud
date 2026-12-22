@@ -1,4 +1,12 @@
-# drive-profile-backup agent guide
+# joeCloud agent guide
+
+Names: `joeCloud` is the display name and the Drive root folder; the repo, CLI,
+units and state directory are `joe-cloud`; the package is `joe_cloud`. Keep the
+two spellings different: the top-level Drive lookup matches a folder name
+anywhere the app can see, and `~/Code/joe-cloud` is itself backed up, so a repo
+folder spelled `joeCloud` could be picked as the backup root. Until 2026-12-22
+the project was `drive-profile-backup` (CLI `drive-backup`, Drive root
+`Computer Backups`).
 
 Incremental, manifest-deduped backup of a user profile directory to Google
 Drive, plus generated machine-state inventories and a restore path. Windows is
@@ -34,16 +42,16 @@ marker in the manifest.
 
 | Path | Responsibility |
 |---|---|
-| `src/drive_backup/cli.py` | Arg parsing, `rich` progress, logging, exit codes (`0` ok, `1` fatal, `2` completed with errors, `130`/`143` interrupted) |
-| `src/drive_backup/engine.py` | Orchestration: machine state, manifest sync/checkpoint, upload pool, prune planning/execution, secrets key, report |
-| `src/drive_backup/config.py` | `Config` dataclass, defaults, `resolve_config_path` (`--config` → `$DRIVE_BACKUP_CONFIG` → `./config.yaml`), validation |
-| `src/drive_backup/scanner.py` | Walk + exclusion/size/symlink rules, `include_path_patterns`, secret classification |
-| `src/drive_backup/dedup.py` | `Manifest` (v1 JSON, atomic save), `needs_upload`, MD5 |
-| `src/drive_backup/drive_api.py` | OAuth, folder ensure/lookup, upload/update/trash/download, rate limiter, retry classification |
-| `src/drive_backup/crypto.py` | AES-256-GCM `*.enc` encrypt/decrypt, key load/generate/display |
-| `src/drive_backup/machine_state.py` | Windows/WSL inventory collectors |
-| `src/drive_backup/restore.py` | Download from the Drive manifest snapshot, decrypt, optional git re-clone |
-| `src/drive_backup/report.py` | Report rows + `BackupReport` TypedDict, `generate_report`, `save_report` |
+| `src/joe_cloud/cli.py` | Arg parsing, `rich` progress, logging, exit codes (`0` ok, `1` fatal, `2` completed with errors, `130`/`143` interrupted) |
+| `src/joe_cloud/engine.py` | Orchestration: machine state, manifest sync/checkpoint, upload pool, prune planning/execution, secrets key, report |
+| `src/joe_cloud/config.py` | `Config` dataclass, defaults, `resolve_config_path` (`--config` → `$JOE_CLOUD_CONFIG` → `./config.yaml`), validation |
+| `src/joe_cloud/scanner.py` | Walk + exclusion/size/symlink rules, `include_path_patterns`, secret classification |
+| `src/joe_cloud/dedup.py` | `Manifest` (v1 JSON, atomic save), `needs_upload`, MD5 |
+| `src/joe_cloud/drive_api.py` | OAuth, folder ensure/lookup, upload/update/trash/download, rate limiter, retry classification |
+| `src/joe_cloud/crypto.py` | AES-256-GCM `*.enc` encrypt/decrypt, key load/generate/display |
+| `src/joe_cloud/machine_state.py` | Windows/WSL inventory collectors |
+| `src/joe_cloud/restore.py` | Download from the Drive manifest snapshot, decrypt, optional git re-clone |
+| `src/joe_cloud/report.py` | Report rows + `BackupReport` TypedDict, `generate_report`, `save_report` |
 | `scripts/generate_summary.py` | Human-readable profile summary from a live scan; writes to `docs/` (gitignored) |
 | `scheduled/` | systemd user timers + `install.sh` for unattended runs and inbox reporting |
 
@@ -64,8 +72,8 @@ CI runs those on Python 3.11 Linux and `pytest` again on Windows. Format with
 Smoke-run without touching Drive:
 
 ```sh
-drive-backup --dry-run --verbose
-drive-backup --config config.linux.yaml --dry-run --prune --prune-excluded
+joe-cloud --dry-run --verbose
+joe-cloud --config config.linux.yaml --dry-run --prune --prune-excluded
 ```
 
 `--dry-run` writes a `dry-run-backup-*.json` report and never uploads,
@@ -81,12 +89,12 @@ snapshots, or saves the manifest.
   tree; `_meta/manifest.json` holds the dedup snapshot used by
   `--restore`; `_reports/` holds uploaded reports. `drive_parent_folder_name`
   may be a `/`-separated path; retired profiles live under
-  `Computer Backups/Archive/`. Lookup is by name, so a profile folder moved on
+  `joeCloud/Archive/`. Lookup is by name, so a profile folder moved on
   Drive needs its config's parent path changed too. The tool sees only folders
   it created (`drive.file`), so it must create any new parent folder; a Drive UI
   move of an existing folder is fine because IDs survive moves.
-- Local state: `~/.drive-backup/profiles/<profile_name>/manifest.json`
-  (default), `~/.drive-backup/token.json`, `~/.drive-backup/secrets.key`.
+- Local state: `~/.joe-cloud/profiles/<profile_name>/manifest.json`
+  (default), `~/.joe-cloud/token.json`, `~/.joe-cloud/secrets.key`.
   All writes go through `utils.atomic_write_json`.
 - `Manifest.load` raises `ManifestLoadError` on a malformed manifest. Do not
   soften that: silently starting from an empty manifest re-uploads everything
@@ -165,7 +173,7 @@ snapshots, or saves the manifest.
   comes from `profile_name`; never fork code per machine.
 - `config.3535-windows-archive.yaml`, `config.3535-restore-archive.yaml`,
   `config.3535-wsl-archive.yaml` and `config.3590-archive.yaml` are
-  restore-only, under `Computer Backups/Archive`: `backup_root` points at a
+  restore-only, under `joeCloud/Archive`: `backup_root` points at a
   nonexistent path by design so a mistaken backup run uploads and prunes
   nothing. Never point them at a real tree.
 - `config.iphone.yaml` mirrors an `idevicebackup2` backup folder (OMEN,

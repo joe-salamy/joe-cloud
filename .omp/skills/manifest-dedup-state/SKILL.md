@@ -1,13 +1,13 @@
 ---
 name: manifest-dedup-state
-description: Use when changing manifest schema, MD5 computation, dedup upload decisions, stale-entry pruning, or local state paths under ~/.drive-backup.
+description: Use when changing manifest schema, MD5 computation, dedup upload decisions, stale-entry pruning, or local state paths under ~/.joe-cloud.
 ---
 
 # Manifest Dedup State
 
 ## Scope
 
-Use this skill for `src/drive_backup/dedup.py`, manifest-related `engine.py` paths, and tests in `tests/test_dedup.py` or manifest sections of `tests/test_engine.py`.
+Use this skill for `src/joe_cloud/dedup.py`, manifest-related `engine.py` paths, and tests in `tests/test_dedup.py` or manifest sections of `tests/test_engine.py`.
 
 ## Manifest contract
 

@@ -10,15 +10,15 @@ from typing import Any
 
 import yaml
 
-DEFAULT_MANIFEST_PATH = "~/.drive-backup/manifest.json"
+DEFAULT_MANIFEST_PATH = "~/.joe-cloud/manifest.json"
 DEFAULT_CONFIG_FILENAME = "config.yaml"
-CONFIG_ENV_VAR = "DRIVE_BACKUP_CONFIG"
+CONFIG_ENV_VAR = "JOE_CLOUD_CONFIG"
 
 
 def resolve_config_path(explicit: str | Path | None = None) -> str:
     """Resolve which config file to load without per-machine source edits.
 
-    Precedence: explicit --config flag, then DRIVE_BACKUP_CONFIG env var,
+    Precedence: explicit --config flag, then JOE_CLOUD_CONFIG env var,
     then ./config.yaml in the current directory. Each laptop keeps its own
     default via the env var or a local (gitignored) config.yaml, so the
     tracked code stays identical everywhere.
@@ -99,7 +99,7 @@ class Config:
             ".claude",
             ".codex",
             ".omp",
-            ".drive-backup",
+            ".joe-cloud",
             "scoop",
         ]
     )
@@ -166,8 +166,8 @@ class Config:
     drive_parent_folder_name: str = "Profile Backups"
     manifest_path: str = DEFAULT_MANIFEST_PATH
     credentials_path: str = "credentials.json"
-    token_path: str = "~/.drive-backup/token.json"
-    secrets_key_path: str = "~/.drive-backup/secrets.key"
+    token_path: str = "~/.joe-cloud/token.json"
+    secrets_key_path: str = "~/.joe-cloud/secrets.key"
     encrypt_secrets: bool = True
     resumable_threshold_mb: float = 5
     upload_workers: int = 8
@@ -186,7 +186,7 @@ class Config:
         _validate_drive_parent_folder_name(self.drive_parent_folder_name)
         if self.manifest_path == DEFAULT_MANIFEST_PATH:
             self.manifest_path = (
-                f"~/.drive-backup/profiles/{self.profile_name}/manifest.json"
+                f"~/.joe-cloud/profiles/{self.profile_name}/manifest.json"
             )
 
         if self.max_file_size_mb is not None and self.max_file_size_mb < 0:

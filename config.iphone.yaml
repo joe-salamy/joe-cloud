@@ -1,11 +1,11 @@
 # iPhone backup (OMEN) — select with:
-#   drive-backup --config config.iphone.yaml
+#   joe-cloud --config config.iphone.yaml
 # Run daily by scheduled/iphone-backup.sh (systemd user timer, see
 # scheduled/README.md), which first runs `idevicebackup2 backup` (Wi-Fi, else USB) into
 # backup_root and uploads only after that succeeds.
 #
 # Profile "iphone" mirrors the libimobiledevice backup folder (the same format
-# as a Finder/iTunes backup) to Drive folder "Computer Backups/iphone".
+# as a Finder/iTunes backup) to Drive folder "joeCloud/iphone".
 # The backup is one unit: Manifest.db lists every hashed, extensionless file,
 # so skipping any of them makes the Drive copy unrestorable. Hence no
 # exclusions and no size limit. To shrink the backup, delete things on the
@@ -15,7 +15,7 @@
 # iphone-backup.sh refuses to upload an unencrypted one. encrypt_secrets
 # matches nothing here.
 #
-# Restore: drive-backup --config config.iphone.yaml --restore --output ~/Backups/iphone-restore
+# Restore: joe-cloud --config config.iphone.yaml --restore --output ~/Backups/iphone-restore
 # then: idevicebackup2 -i restore --system --settings ~/Backups/iphone-restore
 
 backup_root: "~/Backups/iphone" # keep in sync with PHONE_DIR in scheduled/iphone-backup.sh
@@ -35,11 +35,11 @@ no_size_limit: []
 machine_state_collectors: []
 
 profile_name: "iphone"
-drive_parent_folder_name: "Computer Backups"
+drive_parent_folder_name: "joeCloud"
 
-# manifest_path auto-derives to ~/.drive-backup/profiles/iphone/manifest.json.
+# manifest_path auto-derives to ~/.joe-cloud/profiles/iphone/manifest.json.
 credentials_path: "credentials.json"
-token_path: "~/.drive-backup/token.json"
+token_path: "~/.joe-cloud/token.json"
 
 resumable_threshold_mb: 5
 upload_workers: 8

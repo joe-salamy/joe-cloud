@@ -11,13 +11,13 @@ from typing import Any
 
 import pytest
 
-from drive_backup import machine_state
-from drive_backup.machine_state import (
+from joe_cloud import machine_state
+from joe_cloud.machine_state import (
     CollectorStatus,
     collect_machine_state,
     run_resolved_tool,
 )
-from drive_backup.utils import atomic_write_json
+from joe_cloud.utils import atomic_write_json
 
 
 class FakeRunner:
@@ -54,7 +54,7 @@ def powershell_only(executable: str) -> str | None:
 def test_environment_writes_atomic_unredacted_envelope(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", powershell_only)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", powershell_only)
     secret = "api-key-not-redacted"
     runner = FakeRunner(
         lambda argv, timeout: completed(
@@ -93,7 +93,7 @@ def test_optional_tool_failure_is_partial_and_later_collectors_continue(
             return "git.exe"
         return None
 
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", which)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", which)
 
     def handle(argv: Sequence[str], timeout: float) -> subprocess.CompletedProcess[str]:
         if argv[0] == "git.exe":
@@ -124,7 +124,7 @@ def test_failed_collector_retains_previous_output_and_continues(
     output_dir.mkdir()
     previous = output_dir / "system.json"
     previous.write_text('{"old": true}', encoding="utf-8")
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", powershell_only)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", powershell_only)
     calls = 0
 
     def handle(argv: Sequence[str], timeout: float) -> subprocess.CompletedProcess[str]:
@@ -148,7 +148,7 @@ def test_failed_collector_retains_previous_output_and_continues(
 def test_snapshot_write_failure_is_non_fatal(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", powershell_only)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", powershell_only)
     real_atomic_write = atomic_write_json
 
     def fail_snapshot(path: str | Path, data: object) -> None:
@@ -156,7 +156,7 @@ def test_snapshot_write_failure_is_non_fatal(
             raise OSError("metadata disk failure")
         real_atomic_write(path, data)
 
-    monkeypatch.setattr("drive_backup.machine_state.atomic_write_json", fail_snapshot)
+    monkeypatch.setattr("joe_cloud.machine_state.atomic_write_json", fail_snapshot)
     runner = FakeRunner(lambda argv, timeout: completed(argv, stdout="{}"))
 
     outcomes = collect_machine_state(str(tmp_path), ["system"], runner=runner)
@@ -174,7 +174,7 @@ def test_disabled_known_outputs_are_deleted_but_unknown_files_remain(
     output_dir.mkdir()
     (output_dir / "services.json").write_text("old", encoding="utf-8")
     (output_dir / "user.json").write_text("keep", encoding="utf-8")
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", powershell_only)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", powershell_only)
 
     collect_machine_state(
         str(tmp_path), [], runner=FakeRunner(lambda a, t: completed(a))
@@ -236,7 +236,7 @@ def test_command_wrapper_failure_is_non_fatal_and_retains_previous_output(
 def test_successful_command_stderr_is_retained_as_partial_warning(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", powershell_only)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", powershell_only)
     runner = FakeRunner(
         lambda argv, timeout: completed(
             argv,
@@ -263,7 +263,7 @@ def test_wsl_probe_exception_marks_collector_partial(
             return executable
         return None
 
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", which)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", which)
 
     def handle(argv: Sequence[str], timeout: float) -> subprocess.CompletedProcess[str]:
         if argv[0] == "powershell.exe":
@@ -294,7 +294,7 @@ def test_wsl_iterates_every_distro_with_names_as_separate_argv(
             return "wsl.exe"
         return None
 
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", which)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", which)
 
     def handle(argv: Sequence[str], timeout: float) -> subprocess.CompletedProcess[str]:
         if argv[0] == "powershell.exe":
@@ -389,7 +389,7 @@ def _wsl_which(executable: str) -> str | None:
 def test_wsl_verbose_list_output_is_decoded_like_distro_names(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", _wsl_which)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", _wsl_which)
 
     def handle(argv: Sequence[str], timeout: float) -> subprocess.CompletedProcess[str]:
         if argv[0] == "powershell.exe":
@@ -417,7 +417,7 @@ def test_wsl_all_distributions_unreachable_fails_and_retains_previous_output(
     output_dir.mkdir()
     previous = output_dir / "wsl.json"
     previous.write_text('{"old": true}', encoding="utf-8")
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", _wsl_which)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", _wsl_which)
 
     def handle(argv: Sequence[str], timeout: float) -> subprocess.CompletedProcess[str]:
         if argv[0] == "powershell.exe":
@@ -439,7 +439,7 @@ def test_wsl_all_distributions_unreachable_fails_and_retains_previous_output(
 def test_wsl_reachable_distribution_keeps_partial_status(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", _wsl_which)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", _wsl_which)
 
     def handle(argv: Sequence[str], timeout: float) -> subprocess.CompletedProcess[str]:
         if argv[0] == "powershell.exe":
@@ -470,7 +470,7 @@ def test_git_repos_missing_git_fails_and_retains_previous_output(
     output_dir.mkdir()
     previous = output_dir / "git_repos.json"
     previous.write_text('{"old": true}', encoding="utf-8")
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", powershell_only)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", powershell_only)
 
     outcomes = collect_machine_state(
         str(tmp_path), ["git_repos"], runner=FakeRunner(lambda a, t: completed(a))
@@ -492,7 +492,7 @@ def test_git_repos_without_code_directory_is_an_empty_success(
             return "powershell.exe"
         return None
 
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", which)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", which)
     runner = FakeRunner(lambda a, t: completed(a))
 
     outcomes = collect_machine_state(str(tmp_path), ["git_repos"], runner=runner)
@@ -539,7 +539,7 @@ def test_git_repos_detects_git_file_markers_and_nested_repos(
             return "powershell.exe"
         return None
 
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", which)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", which)
     runner = FakeRunner(_git_handler)
 
     outcomes = collect_machine_state(str(tmp_path), ["git_repos"], runner=runner)
@@ -568,7 +568,7 @@ def test_git_probe_routes_windows_shim_through_powershell(
             return "powershell.exe"
         return None
 
-    monkeypatch.setattr("drive_backup.machine_state.shutil.which", which)
+    monkeypatch.setattr("joe_cloud.machine_state.shutil.which", which)
     runner = FakeRunner(_git_handler)
 
     outcomes = collect_machine_state(str(tmp_path), ["git_repos"], runner=runner)

@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from drive_backup.config import Config
-from drive_backup.dedup import Manifest
-from drive_backup.restore import _clone_or_init_git_repo, restore_backup
+from joe_cloud.config import Config
+from joe_cloud.dedup import Manifest
+from joe_cloud.restore import _clone_or_init_git_repo, restore_backup
 from tests.file_helpers import write_tree
 
 
@@ -94,7 +94,7 @@ class TestRestore:
     ) -> None:
         manifest = _build_manifest()
         drive = _make_fake_drive(tmp_path, manifest)
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: drive)
         output_dir = tmp_path / "out"
 
         result = restore_backup(_config(tmp_path), str(output_dir))
@@ -113,7 +113,7 @@ class TestRestore:
     ) -> None:
         manifest = _build_manifest()
         drive = _make_fake_drive(tmp_path, manifest)
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: drive)
         output_dir = tmp_path / "out"
         target = output_dir / "docs" / "readme.txt"
         target.parent.mkdir(parents=True)
@@ -142,7 +142,7 @@ class TestRestore:
             drive_parent_id="parent",
         )
         drive = _make_fake_drive(tmp_path, manifest)
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: drive)
         output_dir = tmp_path / "out"
 
         result = restore_backup(_config(tmp_path), str(output_dir))
@@ -166,7 +166,7 @@ class TestRestore:
             drive_parent_id="parent",
         )
         drive = _make_fake_drive(tmp_path, manifest)
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: drive)
         output_dir = tmp_path / "out"
 
         result = restore_backup(_config(tmp_path), str(output_dir))
@@ -181,7 +181,7 @@ class TestRestore:
     ) -> None:
         manifest = _build_manifest()
         drive = _make_fake_drive(tmp_path, manifest)
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: drive)
         output_dir = tmp_path / "out"
 
         result = restore_backup(_config(tmp_path), str(output_dir), dry_run=True)
@@ -199,7 +199,7 @@ class TestRestore:
         manifest = _build_manifest()
         drive = _make_fake_drive(tmp_path, manifest)
         drive.snapshot_found = False
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: drive)
 
         with pytest.raises(RuntimeError, match="No manifest snapshot found on Drive"):
             restore_backup(_config(tmp_path), str(tmp_path / "out"))
@@ -216,16 +216,16 @@ class TestRestore:
             return f"{name}_id"
 
         monkeypatch.setattr(drive, "find_folder", find_folder)
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: drive)
         config = _config(tmp_path)
-        config.drive_parent_folder_name = "Computer Backups/Archive"
+        config.drive_parent_folder_name = "joeCloud/Archive"
 
         result = restore_backup(config, str(tmp_path / "out"), dry_run=True)
 
         assert result["files_restored"] == 1
         assert lookups == [
-            ("Computer Backups", None),
-            ("Archive", "Computer Backups_id"),
+            ("joeCloud", None),
+            ("Archive", "joeCloud_id"),
             ("laptop-a", "Archive_id"),
             ("_meta", "laptop-a_id"),
         ]
@@ -242,13 +242,13 @@ class TestRestore:
             return None if name == "Archive" else f"{name}_id"
 
         monkeypatch.setattr(drive, "find_folder", find_folder)
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: drive)
         config = _config(tmp_path)
-        config.drive_parent_folder_name = "Computer Backups/Archive"
+        config.drive_parent_folder_name = "joeCloud/Archive"
 
         with pytest.raises(RuntimeError, match="No manifest snapshot found on Drive"):
             restore_backup(config, str(tmp_path / "out"))
-        assert lookups == ["Computer Backups", "Archive"]
+        assert lookups == ["joeCloud", "Archive"]
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")

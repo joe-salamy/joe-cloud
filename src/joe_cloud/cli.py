@@ -1,4 +1,4 @@
-"""CLI entry point for drive-backup."""
+"""CLI entry point for joe-cloud."""
 
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from rich.console import Console
 
-    from drive_backup.engine import ProgressEvent
-    from drive_backup.report import BackupReport
-    from drive_backup.scanner import FileEntry
+    from joe_cloud.engine import ProgressEvent
+    from joe_cloud.report import BackupReport
+    from joe_cloud.scanner import FileEntry
 
 # Exit codes for unattended runs (systemd timers treat non-zero as failure).
 EXIT_COMPLETED_WITH_ERRORS = 2
@@ -45,7 +45,7 @@ def run_errors(report: BackupReport) -> list[str]:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
-        prog="drive-backup",
+        prog="joe-cloud",
         description="Incrementally back up your user profile to Google Drive",
     )
     parser.add_argument(
@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> None:
         default=None,
         metavar="PATH",
         help=(
-            "Path to config YAML (default: $DRIVE_BACKUP_CONFIG, " "else ./config.yaml)"
+            "Path to config YAML (default: $JOE_CLOUD_CONFIG, " "else ./config.yaml)"
         ),
     )
     args = parser.parse_args(argv)
@@ -187,12 +187,12 @@ def main(argv: list[str] | None = None) -> None:
         TimeElapsedColumn,
     )
 
-    from drive_backup.config import CONFIG_ENV_VAR, load_config, resolve_config_path
-    from drive_backup.dedup import ManifestLoadError
-    from drive_backup.engine import BackupEngine, ProgressKind
+    from joe_cloud.config import CONFIG_ENV_VAR, load_config, resolve_config_path
+    from joe_cloud.dedup import ManifestLoadError
+    from joe_cloud.engine import BackupEngine, ProgressKind
 
     console = Console()
-    # Load config: --config flag beats $DRIVE_BACKUP_CONFIG beats ./config.yaml,
+    # Load config: --config flag beats $JOE_CLOUD_CONFIG beats ./config.yaml,
     # so each machine selects its file without source edits.
     config_path = resolve_config_path(args.config)
     if (
@@ -212,7 +212,7 @@ def main(argv: list[str] | None = None) -> None:
 
     # Handle key generation helper
     if args.generate_secrets_key:
-        from drive_backup import crypto
+        from joe_cloud import crypto
 
         key_path = args.decrypt_key or config.secrets_key_path
         try:
@@ -233,8 +233,8 @@ def main(argv: list[str] | None = None) -> None:
     if args.restore:
         from rich.table import Table
 
-        from drive_backup.restore import restore_backup
-        from drive_backup.utils import human_size
+        from joe_cloud.restore import restore_backup
+        from joe_cloud.utils import human_size
 
         console.print(
             f"[bold]RESTORE - downloading non-pruned files to {args.output}[/]"

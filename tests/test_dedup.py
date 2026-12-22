@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from drive_backup.dedup import Manifest, ManifestLoadError, compute_md5, needs_upload
-from drive_backup.scanner import FileEntry
+from joe_cloud.dedup import Manifest, ManifestLoadError, compute_md5, needs_upload
+from joe_cloud.scanner import FileEntry
 
 
 class TestComputeMD5:
@@ -72,7 +72,7 @@ class TestManifest:
         def fail_replace(src: str, dst: str) -> None:
             raise OSError("replace failed")
 
-        monkeypatch.setattr("drive_backup.dedup.os.replace", fail_replace)
+        monkeypatch.setattr("joe_cloud.dedup.os.replace", fail_replace)
         replacement = Manifest()
         replacement.set(
             relative_path="new.txt",

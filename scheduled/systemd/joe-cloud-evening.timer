@@ -1,5 +1,5 @@
 [Unit]
-Description=Check every 5 minutes whether the 3535 can run its evening drive-backup
+Description=Check every 5 minutes whether the 3535 can run its evening joe-cloud
 
 [Timer]
 # All day, so laptop-gate.sh can measure how long the laptop has been on AC.

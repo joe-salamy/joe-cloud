@@ -19,9 +19,9 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import TextIO, cast
 
-from drive_backup.config import Config, load_config, resolve_config_path
-from drive_backup.scanner import scan
-from drive_backup.utils import human_size
+from joe_cloud.config import Config, load_config, resolve_config_path
+from joe_cloud.scanner import scan
+from joe_cloud.utils import human_size
 
 _WIN32 = sys.platform == "win32"
 _MAX_PATH = 260
@@ -618,7 +618,7 @@ def main() -> None:
     parser.add_argument(
         "--config",
         default=None,
-        help="Config file path (default: $DRIVE_BACKUP_CONFIG, else ./config.yaml)",
+        help="Config file path (default: $JOE_CLOUD_CONFIG, else ./config.yaml)",
     )
     parser.add_argument(
         "--out", default="docs", help="Output directory (default: docs/)"

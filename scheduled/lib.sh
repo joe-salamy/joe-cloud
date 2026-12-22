@@ -6,7 +6,7 @@ set -uo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Callers may set before sourcing: JOB (own state subdirectory, e.g. "iphone")
 # and BACKUP_NAME (used in inbox titles; default "Backup").
-STATE_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/drive-backup-scheduled"
+STATE_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/joe-cloud-scheduled"
 STATE_DIR="$STATE_ROOT${JOB:+/$JOB}"
 BACKUP_NAME="${BACKUP_NAME:-Backup}"
 HOST="$(hostname)"
@@ -58,7 +58,7 @@ stale_check() {
     echo "$today" >"$STATE_DIR/stale-nag"
     printf '# No %s from %s in %s days\n\n%s\n\nLast success: %s.\n' \
       "${BACKUP_NAME,}" "$HOST" "$(((now - last_success) / 86400))" "$how_to_run" "$(date -d "@$last_success" '+%F %R')" |
-      notify "drive-backup" "No ${BACKUP_NAME,} from $HOST in 3+ days"
+      notify "joe-cloud" "No ${BACKUP_NAME,} from $HOST in 3+ days"
   fi
 }
 
@@ -153,18 +153,18 @@ repo_check() {
   } | notify "repo-check" "Unpushed work on $HOST"
 }
 
-# run_backup CONFIG UNIT [DRIVE_BACKUP_ARGS...] — run drive-backup, record
+# run_backup CONFIG UNIT [JOE_CLOUD_ARGS...] — run joe-cloud, record
 # success, report failures. Runs hold a host-wide lock so two jobs never
 # upload at once (they share token.json and the uplink).
 # Output goes to a file, not a pipe: on shutdown SIGTERM hits every process in
-# the unit, and a dead pipe reader would kill drive-backup mid-checkpoint.
+# the unit, and a dead pipe reader would kill joe-cloud mid-checkpoint.
 run_backup() {
   local config=$1 unit=$2 out="$STATE_DIR/last-run.log" status=0
   shift 2
-  trap 'log "SIGTERM received; waiting for drive-backup to checkpoint"' TERM
-  log "running drive-backup --config $config $* (live output: $out)"
-  COLUMNS=120 flock "$STATE_ROOT/drive-backup.lock" \
-    "$REPO/.venv/bin/drive-backup" --config "$config" "$@" >"$out" 2>&1 || status=$?
+  trap 'log "SIGTERM received; waiting for joe-cloud to checkpoint"' TERM
+  log "running joe-cloud --config $config $* (live output: $out)"
+  COLUMNS=120 flock "$STATE_ROOT/joe-cloud.lock" \
+    "$REPO/.venv/bin/joe-cloud" --config "$config" "$@" >"$out" 2>&1 || status=$?
   trap - TERM
   cat "$out"
   case $status in
@@ -181,10 +181,10 @@ run_backup() {
       ((status == 2)) && title="$BACKUP_NAME finished with errors on $HOST"
       {
         printf '# %s\n\n' "$title"
-        printf 'drive-backup exited %s at %s.\n\n' "$status" "$(date '+%F %R')"
+        printf 'joe-cloud exited %s at %s.\n\n' "$status" "$(date '+%F %R')"
         printf 'Last lines of the run:\n\n```text\n%s\n```\n\n' "$(tail -n 60 "$out")"
         printf 'Full output: `%s`, or `journalctl --user -u %s` on %s.\n' "$out" "$unit" "$HOST"
-      } | notify "drive-backup" "$title"
+      } | notify "joe-cloud" "$title"
       ;;
   esac
   return "$status"

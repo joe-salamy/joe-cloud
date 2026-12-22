@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# OMEN nightly job (drive-backup-nightly.service): snapshot live databases,
+# OMEN nightly job (joe-cloud-nightly.service): snapshot live databases,
 # remind about unpushed work, then back up.
 
 source "$(dirname "$0")/lib.sh"
-stale_check 'Check `journalctl --user -u drive-backup-nightly` on omen, or run the backup by hand with:
+stale_check 'Check `journalctl --user -u joe-cloud-nightly` on omen, or run the backup by hand with:
 
 ```sh
-~/Code/drive-profile-backup/scheduled/omen-nightly.sh
+~/Code/joe-cloud/scheduled/omen-nightly.sh
 ```'
 
 SNAPSHOTS="$HOME/_snapshots"
@@ -48,7 +48,7 @@ snapshot() {
   if ! err=$("$@" 2>&1); then
     log "$name snapshot failed: $err"
     printf '# %s snapshot failed on %s\n\n```text\n%s\n```\n\nThe backup still ran, but it holds the previous snapshot in %s.\n' \
-      "$name" "$HOST" "$err" "$dest" | notify "drive-backup" "$name snapshot failed on $HOST"
+      "$name" "$HOST" "$err" "$dest" | notify "joe-cloud" "$name snapshot failed on $HOST"
   fi
 }
 
@@ -60,4 +60,4 @@ snapshot hindsight "$SNAPSHOTS/hindsight/hindsight.dump" \
   snapshot_pg "$SNAPSHOTS/hindsight/hindsight.dump"
 
 repo_check
-run_backup "$REPO/config.omen.yaml" drive-backup-nightly.service
+run_backup "$REPO/config.omen.yaml" joe-cloud-nightly.service

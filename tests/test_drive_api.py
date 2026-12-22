@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 import pytest
 from googleapiclient.errors import HttpError  # type: ignore[import-untyped]
 
-from drive_backup.drive_api import (
+from joe_cloud.drive_api import (
     DriveAPI,
     RateLimiter,
     _escape_drive_query_value,
@@ -112,7 +112,7 @@ class TestDriveAPI:
         ]
         api._service = mock_service
         api._rate_limiter = MagicMock()
-        monkeypatch.setattr("drive_backup.drive_api.time.sleep", MagicMock())
+        monkeypatch.setattr("joe_cloud.drive_api.time.sleep", MagicMock())
 
         assert api.get_or_create_folder("test", "parent_id") == "folder_123"
         assert execute.call_count == 2
@@ -156,7 +156,7 @@ class TestDriveAPI:
         ]
         api._service = mock_service
         api._rate_limiter = MagicMock()
-        monkeypatch.setattr("drive_backup.drive_api.time.sleep", MagicMock())
+        monkeypatch.setattr("joe_cloud.drive_api.time.sleep", MagicMock())
 
         assert api.get_or_create_folder("test", "parent_id") == "folder_123"
         assert execute.call_count == 2
@@ -193,7 +193,7 @@ class TestDriveAPI:
         ]
         api._service = mock_service
         api._rate_limiter = MagicMock()
-        monkeypatch.setattr("drive_backup.drive_api.time.sleep", MagicMock())
+        monkeypatch.setattr("joe_cloud.drive_api.time.sleep", MagicMock())
 
         assert api.get_or_create_folder("test", "parent_id") == "folder_123"
         assert execute.call_count == 2
@@ -213,7 +213,7 @@ class TestDriveAPI:
             calls += 1
             raise FileNotFoundError("vanished mid-backup")
 
-        monkeypatch.setattr("drive_backup.drive_api.time.sleep", MagicMock())
+        monkeypatch.setattr("joe_cloud.drive_api.time.sleep", MagicMock())
 
         with pytest.raises(FileNotFoundError):
             api._execute_with_retry(fail_missing)
@@ -235,7 +235,7 @@ class TestDriveAPI:
             calls += 1
             raise TimeoutError("The read operation timed out")
 
-        monkeypatch.setattr("drive_backup.drive_api.time.sleep", MagicMock())
+        monkeypatch.setattr("joe_cloud.drive_api.time.sleep", MagicMock())
 
         with pytest.raises(TimeoutError):
             api._execute_with_retry(always_timeout)
@@ -258,7 +258,7 @@ class TestDriveAPI:
         )
         updated = {"id": "drive_1", "name": "data.parquet"}
         api.update_file = MagicMock(return_value=updated)  # type: ignore[method-assign]
-        monkeypatch.setattr("drive_backup.drive_api.time.sleep", MagicMock())
+        monkeypatch.setattr("joe_cloud.drive_api.time.sleep", MagicMock())
 
         assert api.upload_file(str(local), "parent_1") == updated
         api.find_file_by_name_and_parent.assert_called_once_with(
@@ -281,7 +281,7 @@ class TestDriveAPI:
             return_value=None
         )
         api.update_file = MagicMock()  # type: ignore[method-assign]
-        monkeypatch.setattr("drive_backup.drive_api.time.sleep", MagicMock())
+        monkeypatch.setattr("joe_cloud.drive_api.time.sleep", MagicMock())
 
         with pytest.raises(TimeoutError):
             api.upload_file(str(local), "parent_1")
@@ -316,7 +316,7 @@ class TestDriveAPI:
                 raise ssl.SSLEOFError(8, "EOF occurred in violation of protocol")
             return "ok"
 
-        monkeypatch.setattr("drive_backup.drive_api.time.sleep", MagicMock())
+        monkeypatch.setattr("joe_cloud.drive_api.time.sleep", MagicMock())
 
         assert api._execute_with_retry(eof_once) == "ok"
         assert calls == 2
@@ -337,7 +337,7 @@ class TestDriveAPI:
         create_execute.side_effect = [_http_error(503), {"id": "new_folder"}]
         api._service = mock_service
         api._rate_limiter = MagicMock()
-        monkeypatch.setattr("drive_backup.drive_api.time.sleep", MagicMock())
+        monkeypatch.setattr("joe_cloud.drive_api.time.sleep", MagicMock())
 
         assert api.get_or_create_folder("test") == "new_folder"
         assert create_execute.call_count == 2

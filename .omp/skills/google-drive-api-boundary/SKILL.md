@@ -7,7 +7,7 @@ description: Use when changing Google Drive authentication, Drive folder lookup/
 
 ## Scope
 
-Use this skill for `src/drive_backup/drive_api.py`, Drive-facing `engine.py` code, OAuth config fields, and `tests/test_drive_api.py`.
+Use this skill for `src/joe_cloud/drive_api.py`, Drive-facing `engine.py` code, OAuth config fields, and `tests/test_drive_api.py`.
 
 ## Invariants
 

@@ -1,5 +1,5 @@
 # RESTORE-ONLY: frozen archive of the inspiron-3535's old ~/restore tree. Restore with:
-#   drive-backup --config config.3535-restore-archive.yaml --restore --output ~/restore
+#   joe-cloud --config config.3535-restore-archive.yaml --restore --output ~/restore
 #
 # ~/restore held the 2026-09-01 restores of the Windows profile (restore/windows)
 # and the WSL home (restore/wsl). On 2026-11-24 an MD5 check found only ~0.7 GB of
@@ -7,7 +7,7 @@
 # "inspiron-3535" profile's copy (lost on a Linux edit or delete + prune) and the
 # rest was gone (trashed by the 2026-11-06 prune) or never matched. So the whole
 # tree (35,210 files, 10.7 GB, 170 secrets as *.enc) was uploaded once into
-# "Computer Backups/inspiron-3535-restore-archive" (backup_root was /home/joesa/restore
+# "joeCloud/inspiron-3535-restore-archive" (backup_root was /home/joesa/restore
 # for that run), every local file's MD5 matched the manifest, 335 Drive copies were
 # spot-checked by MD5, and ~/restore was deleted locally.
 #
@@ -28,15 +28,15 @@ max_file_size_mb: 100000
 exclude_symlinks: true
 
 profile_name: "inspiron-3535-restore-archive"
-# Moved under "Computer Backups/Archive" on 2026-12-13 (folder IDs unchanged).
-drive_parent_folder_name: "Computer Backups/Archive"
+# Moved under "joeCloud/Archive" on 2026-12-13 (folder IDs unchanged).
+drive_parent_folder_name: "joeCloud/Archive"
 
 # Manifest auto-derives to
-# ~/.drive-backup/profiles/inspiron-3535-restore-archive/manifest.json; a fresh
+# ~/.joe-cloud/profiles/inspiron-3535-restore-archive/manifest.json; a fresh
 # machine downloads it from the archive folder's _meta/manifest.json.
 credentials_path: "credentials.json"
-token_path: "~/.drive-backup/token.json"
-secrets_key_path: "~/.drive-backup/secrets.key"
+token_path: "~/.joe-cloud/token.json"
+secrets_key_path: "~/.joe-cloud/secrets.key"
 
 machine_state_collectors: []
 

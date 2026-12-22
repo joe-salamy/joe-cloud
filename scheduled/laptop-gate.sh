@@ -33,7 +33,7 @@ on_ac() {
 stale_check 'The evening backup needs the laptop on AC for 30+ minutes after 18:00. Run it by hand (no conditions) with:
 
 ```sh
-~/Code/drive-profile-backup/scheduled/laptop-evening.sh
+~/Code/joe-cloud/scheduled/laptop-evening.sh
 ```'
 
 streak_file="$STATE_DIR/ac-streak"

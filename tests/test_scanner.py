@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from drive_backup.config import Config
-from drive_backup.scanner import FileEntry, scan
+from joe_cloud.config import Config
+from joe_cloud.scanner import FileEntry, scan
 from tests.file_helpers import write_tree
 
 
@@ -33,6 +33,21 @@ class TestScanner:
         assert "file1.txt" in paths
         assert "subdir/file2.txt" in paths
         assert all(not e.is_skipped for e in entries)
+
+    @pytest.mark.parametrize("state_dir", [".joe-cloud", ".drive-backup"])
+    def test_state_dir_is_never_backed_up(self, tmp_path: Path, state_dir: str) -> None:
+        write_tree(tmp_path, {f"{state_dir}/secrets.key": "key", "kept.txt": "content"})
+        config = Config(
+            profile_name="laptop-a",
+            backup_root=str(tmp_path),
+            exclude_dirs=[],
+            exclude_files=[],
+            encrypt_secrets=True,
+        )
+
+        entries = list(scan(config))
+
+        assert [e.relative_path for e in entries] == ["kept.txt"]
 
     def test_dangling_symlink_is_skipped_not_an_error(self, tmp_path: Path) -> None:
         (tmp_path / "SingletonLock").symlink_to(tmp_path / "missing-target")
@@ -462,7 +477,7 @@ class TestScanner:
     def test_windows_long_path_keeps_manifest_identity(
         self, tmp_path: Path, monkeypatch: "pytest.MonkeyPatch"
     ) -> None:
-        from drive_backup import scanner
+        from joe_cloud import scanner
 
         long_name = f"{'a' * 40}.txt"
         (tmp_path / long_name).write_text("content")

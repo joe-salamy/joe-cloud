@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# OMEN iPhone job (drive-backup-iphone.service), started when iphone-gate.sh
+# OMEN iPhone job (joe-cloud-iphone.service), started when iphone-gate.sh
 # can reach the phone: back it up with libimobiledevice over Wi-Fi, or over
 # USB when it is plugged in but not visible on the network, then upload the
 # backup folder as the "iphone" profile. Nothing is uploaded unless the
 # phone backup succeeded and is encrypted, so a half-written or plaintext
 # backup never replaces the Drive copy.
 #
-# Set IPHONE_UDID (systemctl --user edit drive-backup-iphone.service) when
+# Set IPHONE_UDID (systemctl --user edit joe-cloud-iphone.service) when
 # more than one device is paired; otherwise the first one found is backed up.
 
 JOB=iphone
@@ -35,7 +35,7 @@ if [[ $encrypted != true ]]; then
   if [[ $(cat "$STATE_DIR/encryption-nag" 2>/dev/null) != "$today" ]]; then
     echo "$today" >"$STATE_DIR/encryption-nag"
     printf '# iPhone backup encryption is off\n\n%s refused to back up the iPhone: an unencrypted backup would put messages and other data on Drive in plain text. Turn encryption on once, with the phone on the Wi-Fi or plugged into %s:\n\n```sh\nidevicebackup2 -i encryption on\n```\n\nSave the backup password: restoring needs it.\n' \
-      "$HOST" "$HOST" | notify "drive-backup" "iPhone backup encryption is off"
+      "$HOST" "$HOST" | notify "joe-cloud" "iPhone backup encryption is off"
   fi
   exit 1
 fi
@@ -90,4 +90,4 @@ read -r upload_day uploads 2>/dev/null <"$STATE_DIR/uploads" || true
 echo "$today $((uploads + 1))" >"$STATE_DIR/uploads"
 
 # --prune only marks files the phone dropped; their Drive copies stay.
-run_backup "$REPO/config.iphone.yaml" drive-backup-iphone.service --prune
+run_backup "$REPO/config.iphone.yaml" joe-cloud-iphone.service --prune

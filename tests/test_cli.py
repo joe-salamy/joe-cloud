@@ -11,11 +11,11 @@ from typing import Self
 
 import pytest
 
-from drive_backup.cli import _print_summary, main
-from drive_backup.config import Config
-from drive_backup.engine import ProgressEvent, ProgressKind
-from drive_backup.report import BackupReport
-from drive_backup.utils import human_size
+from joe_cloud.cli import _print_summary, main
+from joe_cloud.config import Config
+from joe_cloud.engine import ProgressEvent, ProgressKind
+from joe_cloud.report import BackupReport
+from joe_cloud.utils import human_size
 
 
 def _minimal_report(**overrides: object) -> BackupReport:
@@ -175,11 +175,9 @@ class TestCliMain:
         monkeypatch.setitem(sys.modules, "rich.console", console_module)
         monkeypatch.setitem(sys.modules, "rich.progress", progress_module)
         monkeypatch.setitem(sys.modules, "rich.table", table_module)
-        monkeypatch.setattr("drive_backup.config.load_config", lambda path: config)
-        monkeypatch.setattr("drive_backup.engine.BackupEngine", FakeBackupEngine)
-        monkeypatch.setattr(
-            "drive_backup.scanner.scan", fail_if_scanned_before_progress
-        )
+        monkeypatch.setattr("joe_cloud.config.load_config", lambda path: config)
+        monkeypatch.setattr("joe_cloud.engine.BackupEngine", FakeBackupEngine)
+        monkeypatch.setattr("joe_cloud.scanner.scan", fail_if_scanned_before_progress)
 
         main(["--dry-run"])
 
@@ -270,7 +268,7 @@ class TestCliMain:
             f"manifest_path: {tmp_path / 'manifest.json'}\n"
         )
         monkeypatch.chdir(tmp_path)
-        monkeypatch.setenv("DRIVE_BACKUP_CONFIG", "env.yaml")
+        monkeypatch.setenv("JOE_CLOUD_CONFIG", "env.yaml")
         main(["--dry-run", "--skip-machine-state"])
         assert "env-profile" in capsys.readouterr().out
 
@@ -293,7 +291,7 @@ class TestCliMain:
                 f"manifest_path: {tmp_path / 'manifest.json'}\n"
             )
         monkeypatch.chdir(tmp_path)
-        monkeypatch.setenv("DRIVE_BACKUP_CONFIG", "env.yaml")
+        monkeypatch.setenv("JOE_CLOUD_CONFIG", "env.yaml")
         main(["--dry-run", "--skip-machine-state", "--config", "flag.yaml"])
         out = capsys.readouterr().out
         assert "flag-profile" in out
@@ -303,7 +301,7 @@ class TestCliMain:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.chdir(tmp_path)
-        monkeypatch.setenv("DRIVE_BACKUP_CONFIG", "nope.yaml")
+        monkeypatch.setenv("JOE_CLOUD_CONFIG", "nope.yaml")
         with pytest.raises(SystemExit):
             main(["--dry-run"])
 
@@ -356,8 +354,8 @@ class TestCliMain:
             ) -> BackupReport:
                 return _minimal_report(dry_run=True, prune_enabled=True)
 
-        monkeypatch.setattr("drive_backup.config.load_config", lambda path: config)
-        monkeypatch.setattr("drive_backup.engine.BackupEngine", FakeBackupEngine)
+        monkeypatch.setattr("joe_cloud.config.load_config", lambda path: config)
+        monkeypatch.setattr("joe_cloud.engine.BackupEngine", FakeBackupEngine)
 
         main(["--dry-run", "--prune", *extra_args])
 
@@ -409,8 +407,8 @@ class TestCliMain:
                     dry_run=True, prune_enabled=True, prune_mode="trash"
                 )
 
-        monkeypatch.setattr("drive_backup.config.load_config", lambda path: config)
-        monkeypatch.setattr("drive_backup.engine.BackupEngine", FakeBackupEngine)
+        monkeypatch.setattr("joe_cloud.config.load_config", lambda path: config)
+        monkeypatch.setattr("joe_cloud.engine.BackupEngine", FakeBackupEngine)
 
         main(["--dry-run", "--prune-trash"])
 
@@ -471,10 +469,10 @@ class TestCliMain:
             def __init__(self, *args: object, **kwargs: object) -> None:
                 raise AssertionError("engine must not be built during restore")
 
-        monkeypatch.setattr("drive_backup.config.load_config", lambda path: config)
-        monkeypatch.setattr("drive_backup.engine.BackupEngine", FakeBackupEngine)
+        monkeypatch.setattr("joe_cloud.config.load_config", lambda path: config)
+        monkeypatch.setattr("joe_cloud.engine.BackupEngine", FakeBackupEngine)
         monkeypatch.setattr(
-            "drive_backup.restore.restore_backup",
+            "joe_cloud.restore.restore_backup",
             lambda config, output_dir, dry_run=False, force=False, decrypt=True, decrypt_key_path=None, **kwargs: result,
         )
 
@@ -505,9 +503,9 @@ class TestCliMain:
             "errors": [{"relative_path": "a.txt", "error": "HTTP 404"}],
             "git_errors": [],
         }
-        monkeypatch.setattr("drive_backup.config.load_config", lambda path: config)
+        monkeypatch.setattr("joe_cloud.config.load_config", lambda path: config)
         monkeypatch.setattr(
-            "drive_backup.restore.restore_backup", lambda *args, **kwargs: result
+            "joe_cloud.restore.restore_backup", lambda *args, **kwargs: result
         )
 
         with pytest.raises(SystemExit) as exit_info:
@@ -657,8 +655,8 @@ def _run_main_with_engine(
         ) -> BackupReport:
             return run()
 
-    monkeypatch.setattr("drive_backup.config.load_config", lambda path: config)
-    monkeypatch.setattr("drive_backup.engine.BackupEngine", FakeBackupEngine)
+    monkeypatch.setattr("joe_cloud.config.load_config", lambda path: config)
+    monkeypatch.setattr("joe_cloud.engine.BackupEngine", FakeBackupEngine)
     main(["--skip-machine-state"])
 
 

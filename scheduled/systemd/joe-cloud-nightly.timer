@@ -1,5 +1,5 @@
 [Unit]
-Description=Nightly drive-backup on OMEN
+Description=Nightly joe-cloud on OMEN
 
 [Timer]
 OnCalendar=*-*-* 03:00 America/Los_Angeles

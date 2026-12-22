@@ -12,8 +12,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from drive_backup.scanner import FileEntry
-from drive_backup.utils import atomic_write_json
+from joe_cloud.scanner import FileEntry
+from joe_cloud.utils import atomic_write_json
 
 logger = logging.getLogger(__name__)
 

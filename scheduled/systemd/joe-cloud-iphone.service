@@ -1,0 +1,14 @@
+[Unit]
+Description=iPhone backup over Wi-Fi or USB (OMEN): idevicebackup2, then Google Drive upload
+Documentation=file://%h/Code/joe-cloud/scheduled/README.md
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Code/joe-cloud
+# Exit 1 = phone not reachable or already backed up today: skipped, not failed.
+ExecCondition=%h/Code/joe-cloud/scheduled/iphone-gate.sh
+ExecStart=%h/Code/joe-cloud/scheduled/iphone-backup.sh
+Nice=10
+IOSchedulingClass=idle
+# SIGTERM makes joe-cloud checkpoint; in-flight uploads get this long.
+TimeoutStopSec=45

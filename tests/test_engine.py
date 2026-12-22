@@ -9,19 +9,19 @@ from unittest.mock import MagicMock
 
 import pytest
 
-import drive_backup.engine as engine_module
-from drive_backup.config import Config
-from drive_backup.dedup import Manifest, compute_md5
-from drive_backup.engine import (
+import joe_cloud.engine as engine_module
+from joe_cloud.config import Config
+from joe_cloud.dedup import Manifest, compute_md5
+from joe_cloud.engine import (
     BackupEngine,
     ManifestProgressError,
     ProgressEvent,
     ProgressKind,
     _format_mtime,
 )
-from drive_backup.machine_state import CollectorOutcome, CollectorStatus
-from drive_backup.report import BackupReport
-from drive_backup.scanner import FileEntry
+from joe_cloud.machine_state import CollectorOutcome, CollectorStatus
+from joe_cloud.report import BackupReport
+from joe_cloud.scanner import FileEntry
 from tests.file_helpers import write_tree
 
 
@@ -326,7 +326,7 @@ class TestBackupEngineMachineState:
         monkeypatch.setattr(Manifest, "load", load_manifest)
         monkeypatch.setattr(engine_module, "collect_machine_state", collect)
         monkeypatch.setattr(engine_module, "scan", scan_files)
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: FakeDrive())
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: FakeDrive())
 
         BackupEngine(config).run()
 
@@ -536,7 +536,7 @@ class TestBackupEngineMachineState:
             ],
         )
         drive = FakeDrive()
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: drive)
 
         report = BackupEngine(config, prune=True, prune_mode="trash").run()
 
@@ -1054,7 +1054,7 @@ class TestBackupEngineUploadErrors:
         def fail_save_progress(self: BackupEngine) -> None:
             raise ManifestProgressError("Could not save manifest progress")
 
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: FakeDrive())
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: FakeDrive())
         monkeypatch.setattr(
             BackupEngine,
             "_save_manifest_progress",
@@ -1094,7 +1094,7 @@ class TestBackupEngineUploadErrors:
             ) -> dict[str, str]:
                 raise RuntimeError("Report upload failed")
 
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: FakeDrive())
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: FakeDrive())
         config = Config(
             profile_name="laptop-a",
             backup_root=str(tmp_path),
@@ -1153,7 +1153,7 @@ class TestBackupEngineUploadErrors:
             drive_parent_id="parent",
         )
         manifest.save(str(manifest_path))
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: FakeDrive())
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: FakeDrive())
         config = Config(
             profile_name="laptop-a",
             backup_root=str(backup_root),
@@ -1201,7 +1201,7 @@ class TestBackupEngineProfileFolders:
     def test_nested_parent_path_creates_each_level(self) -> None:
         config = Config(
             profile_name="laptop-a",
-            drive_parent_folder_name="Computer Backups/Archive",
+            drive_parent_folder_name="joeCloud/Archive",
         )
         engine = BackupEngine(config, collect_machine_state_snapshot=False)
         mock_drive = MagicMock()
@@ -1215,7 +1215,7 @@ class TestBackupEngineProfileFolders:
         assert engine._resolve_backup_folder() == "profile_id"
         assert engine.stats.drive_parent_folder_id == "archive_id"
         assert [c.args for c in mock_drive.get_or_create_folder.call_args_list] == [
-            ("Computer Backups",),
+            ("joeCloud",),
             ("Archive", "backups_id"),
             ("laptop-a", "archive_id"),
         ]
@@ -1262,7 +1262,7 @@ class TestBackupEnginePrune:
         )
         manifest.save(str(manifest_path))
         fake_drive = FakeDrive()
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: fake_drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: fake_drive)
         config = Config(
             profile_name="laptop-a",
             backup_root=str(backup_root),
@@ -1322,7 +1322,7 @@ class TestBackupEnginePrune:
         )
         manifest.save(str(manifest_path))
         fake_drive = FakeDrive()
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: fake_drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: fake_drive)
         config = Config(
             profile_name="laptop-a",
             backup_root=str(missing_root),
@@ -1388,7 +1388,7 @@ class TestBackupEnginePrune:
             drive_parent_id="parent",
         )
         manifest.save(str(manifest_path))
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: FakeDrive())
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: FakeDrive())
         config = Config(
             profile_name="laptop-a",
             backup_root=str(backup_root),
@@ -1460,7 +1460,7 @@ class TestBackupEnginePrune:
         )
         manifest.save(str(manifest_path))
         fake_drive = FakeDrive()
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: fake_drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: fake_drive)
         config = Config(
             profile_name="laptop-a",
             backup_root=str(backup_root),
@@ -1530,7 +1530,7 @@ class TestBackupEnginePrune:
         )
         manifest.save(str(manifest_path))
         fake_drive = FakeDrive()
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: fake_drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: fake_drive)
         config = Config(
             profile_name="laptop-a",
             backup_root=str(backup_root),
@@ -1603,7 +1603,7 @@ class TestBackupEnginePrune:
         )
         manifest.save(str(manifest_path))
         fake_drive = FakeDrive()
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: fake_drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: fake_drive)
         config = Config(
             profile_name="laptop-a",
             backup_root=str(backup_root),
@@ -1682,7 +1682,7 @@ class TestBackupEngineManifestSnapshot:
             ) -> dict[str, str]:
                 return {"id": file_id, "md5Checksum": "md5"}
 
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: FakeDrive())
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: FakeDrive())
         config = self._config(tmp_path, manifest_path)
 
         report = BackupEngine(
@@ -1729,7 +1729,7 @@ class TestBackupEngineManifestSnapshot:
                 update_calls.append((file_id, resumable))
                 return {"id": file_id, "md5Checksum": "md5"}
 
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: FakeDrive())
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: FakeDrive())
         config = self._config(tmp_path, manifest_path)
 
         report = BackupEngine(
@@ -1755,7 +1755,7 @@ class TestBackupEngineManifestSnapshot:
             "id": "snapshot_id",
             "md5Checksum": drive_md5,
         }
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: drive)
         config = self._config(tmp_path, manifest_path)
 
         report = BackupEngine(
@@ -1804,7 +1804,7 @@ class TestBackupEngineManifestSnapshot:
             ) -> dict[str, str]:
                 return {"id": file_id, "md5Checksum": "md5"}
 
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: FakeDrive())
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: FakeDrive())
         config = self._config(tmp_path, manifest_path)
 
         report = BackupEngine(
@@ -1866,7 +1866,7 @@ class TestBackupEngineManifestSnapshot:
                 with open(local_path, "wb") as f:
                     f.write(snapshot_bytes)
 
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: FakeDrive())
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: FakeDrive())
         config = self._config(tmp_path, manifest_path)
 
         report = BackupEngine(
@@ -1889,7 +1889,7 @@ class TestBackupEngineManifestSnapshot:
             def __init__(self) -> None:
                 raise AssertionError("DriveAPI must not be built in dry-run")
 
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", FakeDrive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", FakeDrive)
         config = self._config(tmp_path, manifest_path)
 
         report = BackupEngine(
@@ -1971,7 +1971,7 @@ class TestBackupEnginePruneExcluded:
         manifest_path = tmp_path / "state" / "manifest.json"
         manifest.save(str(manifest_path))
         drive = drive or _PruneExcludedDrive()
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: drive)
         options: dict[str, object] = {
             "exclude_dirs": [],
             "exclude_files": [],
@@ -2230,7 +2230,7 @@ class TestBackupEngineEncryptionSwitch:
         )
         manifest.save(str(manifest_path))
         drive = _PruneExcludedDrive()
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: drive)
         config = Config(
             profile_name="laptop-a",
             backup_root=str(home),
@@ -2270,7 +2270,7 @@ class TestBackupEngineMtimeRefresh:
         )
         manifest.save(str(manifest_path))
         drive = _PruneExcludedDrive()
-        monkeypatch.setattr("drive_backup.drive_api.DriveAPI", lambda **_: drive)
+        monkeypatch.setattr("joe_cloud.drive_api.DriveAPI", lambda **_: drive)
         config = Config(
             profile_name="laptop-a",
             backup_root=str(home),

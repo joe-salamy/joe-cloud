@@ -9,8 +9,8 @@ from typing import TextIO, cast
 
 import pytest
 
-from drive_backup.config import Config
-from drive_backup.scanner import FileEntry
+from joe_cloud.config import Config
+from joe_cloud.scanner import FileEntry
 from scripts import generate_summary as summary_script
 
 
@@ -175,11 +175,11 @@ def _only_report(out_dir: Path) -> str:
     return reports[0].read_text(encoding="utf-8")
 
 
-def test_main_honours_drive_backup_config_env_var(
+def test_main_honours_joe_cloud_config_env_var(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     config_path = _write_script_config(tmp_path, "env.yaml", "/env-profile")
-    monkeypatch.setenv("DRIVE_BACKUP_CONFIG", str(config_path))
+    monkeypatch.setenv("JOE_CLOUD_CONFIG", str(config_path))
     monkeypatch.setattr(
         summary_script, "scan", lambda config: iter([_entry("env-file.txt", 10)])
     )
@@ -198,7 +198,7 @@ def test_main_prefers_explicit_config_flag_over_env_var(
 ) -> None:
     flag_config = _write_script_config(tmp_path, "flag.yaml", "/flag-profile")
     env_config = _write_script_config(tmp_path, "env.yaml", "/env-profile")
-    monkeypatch.setenv("DRIVE_BACKUP_CONFIG", str(env_config))
+    monkeypatch.setenv("JOE_CLOUD_CONFIG", str(env_config))
     monkeypatch.setattr(
         summary_script, "scan", lambda config: iter([_entry("flag-file.txt", 10)])
     )

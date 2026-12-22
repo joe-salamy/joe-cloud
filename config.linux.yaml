@@ -1,16 +1,16 @@
 # Native Linux backup — copy to config.yaml (gitignored) or select with:
-#   drive-backup --config config.linux.yaml
-#   DRIVE_BACKUP_CONFIG=config.linux.yaml drive-backup
-# Each machine keeps its own default via $DRIVE_BACKUP_CONFIG or a local
+#   joe-cloud --config config.linux.yaml
+#   JOE_CLOUD_CONFIG=config.linux.yaml joe-cloud
+# Each machine keeps its own default via $JOE_CLOUD_CONFIG or a local
 # config.yaml, so tracked code stays identical on every laptop/PC.
 #
 # Profile "inspiron-3535" backs up /home/joesa (ext4, Linux Mint) into the
-# same Drive folder the Windows install used, "Computer Backups/inspiron-3535".
+# same Drive folder the Windows install used, "joeCloud/inspiron-3535".
 # Relative paths line up (checked 2026-09-28: 7,827 files / 8.9 GB byte-
 # identical), so the first run seeded from the Drive manifest snapshot and
 # skipped them by MD5. The Windows-only files were moved on 2026-11-06 to
-# "Computer Backups/inspiron-3535-windows-archive", now under
-# "Computer Backups/Archive" (restore with
+# "joeCloud/inspiron-3535-windows-archive", now under
+# "joeCloud/Archive" (restore with
 # config.3535-windows-archive.yaml), so --prune, --prune-trash and
 # --prune-excluded now only touch files this Linux install backed up.
 
@@ -62,7 +62,7 @@ exclude_dirs:
   - ".pytest_cache"
   - ".ruff_cache"
   - ".codex"
-  - ".drive-backup" # Local backup state, reports, manifests, and OAuth token
+  - ".joe-cloud" # Local backup state, reports, manifests, and OAuth token
   - ".ollama" # Downloadable local models and runtime state
   - ".bun" # Downloadable Bun runtime and package state
   - "omp-edge-profile" # Generated Edge browser profile and caches
@@ -206,7 +206,7 @@ include_path_patterns:
   # Repo harness substantive state — all Code/**/.omp now walked ( .omp removed from exclude_dirs );
   # top-level .omp/* still excludes binaries, but Code/**/.omp/** is included by default (no extra pattern needed).
   # Explicitly listing one repo for documentation; other Code repos covered automatically.
-  - "Code/drive-profile-backup/.omp/**"
+  - "Code/joe-cloud/.omp/**"
   - ".local/bin/**" # User scripts — re-included through the pruned .local tree
   - ".local/share/applications/**" # Custom .desktop entries
   - ".local/share/atuin/*.db*" # Shell history databases
@@ -261,7 +261,7 @@ no_size_limit:
 # Windows-only collectors (system, windows_apps, windows_features, services,
 # scheduled_tasks, drivers, environment, network, wsl) fail without
 # powershell.exe, so only portable collectors are enabled here. git_repos
-# powers `drive-backup --restore --with-github-clone` (.git itself is excluded).
+# powers `joe-cloud --restore --with-github-clone` (.git itself is excluded).
 machine_state_collectors:
   - "package_managers"
   - "developer_tools"
@@ -269,14 +269,14 @@ machine_state_collectors:
 
 # Google Drive settings (folder names follow the device names in computer-info).
 profile_name: "inspiron-3535"
-drive_parent_folder_name: "Computer Backups"
+drive_parent_folder_name: "joeCloud"
 
 # Where to store local state. No manifest_path is set on purpose: it
-# auto-derives to ~/.drive-backup/profiles/inspiron-3535/manifest.json.
-# The secrets key at ~/.drive-backup/secrets.key is reused from Windows —
+# auto-derives to ~/.joe-cloud/profiles/inspiron-3535/manifest.json.
+# The secrets key at ~/.joe-cloud/secrets.key is reused from Windows —
 # without it, old *.enc archives cannot be decrypted.
 credentials_path: "credentials.json"
-token_path: "~/.drive-backup/token.json"
+token_path: "~/.joe-cloud/token.json"
 
 # Upload behavior
 resumable_threshold_mb: 5

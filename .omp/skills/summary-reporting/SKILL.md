@@ -7,7 +7,7 @@ description: Use when changing JSON backup reports, CLI summary output, report u
 
 ## Scope
 
-Use this skill for `src/drive_backup/report.py`, CLI summary rendering, engine report statistics, and `scripts/generate_summary.py`.
+Use this skill for `src/joe_cloud/report.py`, CLI summary rendering, engine report statistics, and `scripts/generate_summary.py`.
 
 ## JSON report invariants
 

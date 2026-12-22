@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 3535 evening job (drive-backup-evening.service), started only after
+# 3535 evening job (joe-cloud-evening.service), started only after
 # laptop-gate.sh says the laptop will likely stay on: remind about unpushed
 # work, then back up. Failures go to the OMEN inbox.
 
@@ -11,4 +11,4 @@ read -r attempt_day attempts _ 2>/dev/null <"$STATE_DIR/attempts" || true
 echo "$today $((attempts + 1)) $(date +%s)" >"$STATE_DIR/attempts"
 
 repo_check
-run_backup "$REPO/config.linux.yaml" drive-backup-evening.service
+run_backup "$REPO/config.linux.yaml" joe-cloud-evening.service

@@ -11,11 +11,14 @@ from fnmatch import fnmatch
 from pathlib import Path
 from stat import S_ISREG
 
-from drive_backup.config import Config
-from drive_backup.utils import human_size
+from joe_cloud.config import Config
+from joe_cloud.utils import human_size
 
 _WIN32 = sys.platform == "win32"
 _MAX_PATH = 260
+# Local state (OAuth token, secrets key, manifests). `.drive-backup` is its name
+# from before the rename; a leftover one still holds the key.
+_STATE_DIR_NAMES = frozenset({".joe-cloud", ".drive-backup"})
 
 logger = logging.getLogger(__name__)
 
@@ -153,7 +156,7 @@ def _is_excluded_dir(name: str, full_dir: str, root: str, config: Config) -> boo
     # token, reports, the encryption key) must never be backed up.
     if (
         config.exclude_symlinks and os.path.islink(full_dir)
-    ) or name == ".drive-backup":
+    ) or name in _STATE_DIR_NAMES:
         return True
     # Secrets dirs are walked when encryption is enabled, even if an exclusion
     # covers them (e.g. .ssh in config.wsl.yaml).

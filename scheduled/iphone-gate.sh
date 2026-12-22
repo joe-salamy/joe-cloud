@@ -18,10 +18,10 @@ skip() {
   exit 1
 }
 
-stale_check 'The iPhone backup runs hourly on omen whenever the phone is on the home Wi-Fi or plugged into omen (most reliably while charging). Check `journalctl --user -u drive-backup-iphone` on omen, or run it by hand with:
+stale_check 'The iPhone backup runs hourly on omen whenever the phone is on the home Wi-Fi or plugged into omen (most reliably while charging). Check `journalctl --user -u joe-cloud-iphone` on omen, or run it by hand with:
 
 ```sh
-~/Code/drive-profile-backup/scheduled/iphone-backup.sh
+~/Code/joe-cloud/scheduled/iphone-backup.sh
 ```'
 
 if [[ -f $STATE_DIR/last-success ]] && [[ $(date -d "@$(cat "$STATE_DIR/last-success")" +%F) == "$today" ]]; then

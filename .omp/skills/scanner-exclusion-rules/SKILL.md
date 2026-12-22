@@ -7,7 +7,7 @@ description: Use when changing profile scanning, Windows path handling, exclusio
 
 ## Scope
 
-Use this skill for `src/drive_backup/scanner.py`, `config.py`, `config.example.yaml`, and tests under `tests/test_scanner.py` or `tests/test_config.py`.
+Use this skill for `src/joe_cloud/scanner.py`, `config.py`, `config.example.yaml`, and tests under `tests/test_scanner.py` or `tests/test_config.py`.
 
 ## Invariants
 

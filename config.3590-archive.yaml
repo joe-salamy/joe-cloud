@@ -1,9 +1,9 @@
 # RESTORE-ONLY: frozen pre-wipe backup of the Inspiron 3590's Windows profile
 # (C:\Users\joesa, last run 2026-08-26, 233,921 files / 43 GB, no encrypted
 # secrets). The 3590 is now a barebones machine that no longer backs up. Restore with:
-#   drive-backup --config config.3590-archive.yaml --restore --output ~/restore/3590
+#   joe-cloud --config config.3590-archive.yaml --restore --output ~/restore/3590
 #
-# On 2026-12-13 the "inspiron-3590" folder moved under "Computer Backups/Archive"
+# On 2026-12-13 the "inspiron-3590" folder moved under "joeCloud/Archive"
 # (folder IDs unchanged).
 #
 # Never run a backup with this config. backup_root points nowhere on purpose, so a
@@ -14,12 +14,12 @@ prune_protected_paths:
   - "*"
 
 profile_name: "inspiron-3590"
-drive_parent_folder_name: "Computer Backups/Archive"
+drive_parent_folder_name: "joeCloud/Archive"
 
-# Manifest auto-derives to ~/.drive-backup/profiles/inspiron-3590/manifest.json;
+# Manifest auto-derives to ~/.joe-cloud/profiles/inspiron-3590/manifest.json;
 # --restore reads the archive folder's _meta/manifest.json instead.
 credentials_path: "credentials.json"
-token_path: "~/.drive-backup/token.json"
-secrets_key_path: "~/.drive-backup/secrets.key"
+token_path: "~/.joe-cloud/token.json"
+secrets_key_path: "~/.joe-cloud/secrets.key"
 
 machine_state_collectors: []

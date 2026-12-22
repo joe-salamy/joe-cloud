@@ -1,4 +1,4 @@
-# drive-profile-backup configuration
+# joe-cloud configuration
 # Copy this file to config.yaml and edit it for your machine.
 
 # Root directory to back up. Leave blank to use your home directory.
@@ -51,7 +51,7 @@ exclude_dirs:
   - ".claude"
   - ".codex"
   - ".omp"
-  - ".drive-backup"
+  - ".joe-cloud"
   - "scoop"
 # File name patterns to exclude (supports wildcards)
 exclude_files:
@@ -157,16 +157,16 @@ drive_parent_folder_name: "Profile Backups"
 # are encrypted with AES-256-GCM using the key at secrets_key_path and uploaded
 # as *.enc. The key file itself is never uploaded. Keep the key safe — without
 # it encrypted backups on Drive CANNOT be decrypted. Use
-# `drive-backup --generate-secrets-key` to create a new key.
+# `joe-cloud --generate-secrets-key` to create a new key.
 # encrypt_secrets: true
-# secrets_key_path: "~/.drive-backup/secrets.key"
+# secrets_key_path: "~/.joe-cloud/secrets.key"
 
 # Where to store local state
 # In profile mode, the default manifest path is:
-# ~/.drive-backup/profiles/<profile_name>/manifest.json
-manifest_path: "~/.drive-backup/manifest.json"
+# ~/.joe-cloud/profiles/<profile_name>/manifest.json
+manifest_path: "~/.joe-cloud/manifest.json"
 credentials_path: "credentials.json"
-token_path: "~/.drive-backup/token.json"
+token_path: "~/.joe-cloud/token.json"
 
 # Upload behavior
 resumable_threshold_mb: 5

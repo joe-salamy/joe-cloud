@@ -16,8 +16,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
-from drive_backup.config import MACHINE_STATE_COLLECTORS
-from drive_backup.utils import atomic_write_json
+from joe_cloud.config import MACHINE_STATE_COLLECTORS
+from joe_cloud.utils import atomic_write_json
 
 logger = logging.getLogger(__name__)
 

@@ -1,6 +1,6 @@
 [Unit]
-Description=netmuxd: finds the iPhone on the network for drive-backup-iphone (OMEN)
-Documentation=file://%h/Code/drive-profile-backup/scheduled/README.md
+Description=netmuxd: finds the iPhone on the network for joe-cloud-iphone (OMEN)
+Documentation=file://%h/Code/joe-cloud/scheduled/README.md
 
 [Service]
 # Network only, on its own socket: Ubuntu's usbmuxd keeps USB. Pair records

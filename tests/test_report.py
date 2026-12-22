@@ -6,8 +6,8 @@ import json
 import os
 import tempfile
 
-from drive_backup.machine_state import CollectorOutcome, CollectorStatus
-from drive_backup.report import (
+from joe_cloud.machine_state import CollectorOutcome, CollectorStatus
+from joe_cloud.report import (
     BackupStats,
     ErrorFile,
     PrunedFile,
@@ -16,7 +16,7 @@ from drive_backup.report import (
     generate_report,
     save_report,
 )
-from drive_backup.utils import human_size
+from joe_cloud.utils import human_size
 
 
 class TestHumanSize:

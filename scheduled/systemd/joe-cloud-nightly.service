@@ -1,0 +1,12 @@
+[Unit]
+Description=joe-cloud nightly run (OMEN): repo reminder + Google Drive backup
+Documentation=file://%h/Code/joe-cloud/scheduled/README.md
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Code/joe-cloud
+ExecStart=%h/Code/joe-cloud/scheduled/omen-nightly.sh
+Nice=10
+IOSchedulingClass=idle
+# SIGTERM makes joe-cloud checkpoint; in-flight uploads get this long.
+TimeoutStopSec=45

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from drive_backup.config import (
+from joe_cloud.config import (
     CONFIG_ENV_VAR,
     DEFAULT_CONFIG_FILENAME,
     MACHINE_STATE_COLLECTORS,
@@ -70,7 +70,7 @@ class TestConfigDefaults:
         assert config.profile_name == "laptop-a"
         path_parts = Path(config.manifest_path).parts
         assert path_parts[-4:] == (
-            ".drive-backup",
+            ".joe-cloud",
             "profiles",
             "laptop-a",
             "manifest.json",

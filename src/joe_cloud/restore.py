@@ -11,11 +11,11 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from drive_backup.config import Config
-from drive_backup.dedup import Manifest
+from joe_cloud.config import Config
+from joe_cloud.dedup import Manifest
 
 if TYPE_CHECKING:
-    from drive_backup.drive_api import DriveAPI
+    from joe_cloud.drive_api import DriveAPI
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +95,7 @@ def _download(drive: DriveAPI, file_id: str, target: Path, key: bytes | None) ->
         if key is None:
             os.replace(part_path, target)
         else:
-            from drive_backup import crypto
+            from joe_cloud import crypto
 
             # Writes the plaintext atomically and owner-only.
             crypto.decrypt_file(part_path, str(target), key)
@@ -238,7 +238,7 @@ def restore_backup(
     Drive is the source of truth; the local manifest is never used. Nothing
     on Drive is created or modified.
     """
-    from drive_backup.drive_api import DriveAPI
+    from joe_cloud.drive_api import DriveAPI
 
     drive = DriveAPI(
         credentials_path=config.credentials_path,
@@ -278,7 +278,7 @@ def restore_backup(
 
     decrypt_key: bytes | None = None
     if decrypt and any(entry.encrypted for entry in manifest.entries.values()):
-        from drive_backup import crypto
+        from joe_cloud import crypto
 
         key_path = os.path.expanduser(decrypt_key_path or config.secrets_key_path)
         try:

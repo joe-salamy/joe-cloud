@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from drive_backup import crypto
+from joe_cloud import crypto
 
 
 class TestLoadKey:

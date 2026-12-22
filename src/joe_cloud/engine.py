@@ -17,15 +17,15 @@ from enum import StrEnum
 from fnmatch import fnmatch
 from typing import TYPE_CHECKING, Any
 
-from drive_backup.config import Config
-from drive_backup.dedup import Manifest, ManifestEntry, compute_md5, needs_upload
-from drive_backup.machine_state import (
+from joe_cloud.config import Config
+from joe_cloud.dedup import Manifest, ManifestEntry, compute_md5, needs_upload
+from joe_cloud.machine_state import (
     MACHINE_STATE_DIRECTORY,
     CollectorOutcome,
     CollectorStatus,
     collect_machine_state,
 )
-from drive_backup.report import (
+from joe_cloud.report import (
     BackupReport,
     BackupStats,
     ErrorFile,
@@ -37,11 +37,11 @@ from drive_backup.report import (
     generate_report,
     save_report,
 )
-from drive_backup.scanner import FileEntry, scan
-from drive_backup.utils import human_size
+from joe_cloud.scanner import FileEntry, scan
+from joe_cloud.utils import human_size
 
 if TYPE_CHECKING:
-    from drive_backup.drive_api import DriveAPI
+    from joe_cloud.drive_api import DriveAPI
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +168,7 @@ class BackupEngine:
         """Load the secrets key, generating it unless this is a dry run."""
         if not self.config.encrypt_secrets:
             return
-        from drive_backup import crypto
+        from joe_cloud import crypto
 
         key_path = self.config.secrets_key_path
         try:
@@ -304,7 +304,7 @@ class BackupEngine:
 
     def _connect_drive(self) -> None:
         """Authenticate, resolve the profile folder, and seed a fresh manifest."""
-        from drive_backup.drive_api import DriveAPI
+        from joe_cloud.drive_api import DriveAPI
 
         self.drive = DriveAPI(
             credentials_path=self.config.credentials_path,
@@ -744,7 +744,7 @@ class BackupEngine:
             )
 
         assert self._secrets_key is not None, "secrets key required for encryption"
-        from drive_backup import crypto
+        from joe_cloud import crypto
 
         # The ciphertext's file name becomes its Drive name.
         enc_name = os.path.basename(file.relative_path)
