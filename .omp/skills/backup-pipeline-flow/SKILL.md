@@ -16,6 +16,13 @@ Use this skill before editing `src/joe_cloud/cli.py`, `engine.py`, or behavior t
 - Engine order: `scanner.scan(config)` -> `dedup.needs_upload()` -> `DriveAPI` upload/update/trash -> manifest update -> `report.generate_report()` and `save_report()`.
 - Dry-run must not authenticate, upload, prune, or save manifest changes for would-be operations.
 - `--full` ignores manifest upload decisions; `--prune` depends on manifest state and is rejected with `--full`.
+- Per file: `_prepare_upload` (main thread: skip/dedup) -> `_execute_upload` (worker: Drive I/O only) -> `_complete_upload` (main thread: manifest and stats). Checkpointing is not thread-safe, so workers never touch the manifest.
+- `scanner.scan()` yields every file, including skipped ones, with a skip reason for the report.
+- Prune is skipped with an unavailable backup root or after any file/upload error; the reason lands in `prune_skipped_reason`.
+- `--prune` respects only `prune_protected_paths`. `--prune-excluded` keeps Drive-only files, unreadable files, and files that grew past a size limit.
+- A folder is trashed whole only when no kept manifest entry sits under it; otherwise `_split_folder_job` falls back to its direct files and subfolders. `_group_by_trashable_folder` refuses when a kept path differs only in case or shares the folder ID.
+- A failed collector's previous machine-state output is protected from prune.
+- Flipping `encrypt_secrets` trashes the stale Drive copy only after the replacement uploads.
 - Progress callbacks use action strings consumed by `cli.py`; update CLI display and tests together when adding actions.
 
 ## Safe change pattern

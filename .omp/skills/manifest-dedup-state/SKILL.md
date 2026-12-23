@@ -11,10 +11,13 @@ Use this skill for `src/joe_cloud/dedup.py`, manifest-related `engine.py` paths,
 
 ## Manifest contract
 
-- Manifest keys are scanner `relative_path` values.
-- Each entry stores `md5`, `size`, `mtime`, `drive_file_id`, `drive_parent_id`, and `last_uploaded`.
-- Load missing or corrupted manifests as empty instead of crashing a backup.
-- Save must create parent directories.
+- Shape: `{"version": 1, "files": {<relative path>: entry}}`. Keys are scanner `relative_path` values, `/`-separated and case-sensitive.
+- Each entry stores `md5`, `size`, `mtime`, `drive_file_id`, `drive_parent_id`, `last_uploaded`, `pruned`, and `encrypted`.
+- A missing manifest loads as empty; a malformed one raises `ManifestLoadError`. Do not soften that: an empty manifest re-uploads everything and can mark live Drive files as missing.
+- With no local manifest, the engine downloads `_meta/manifest.json` from Drive first.
+- Drive names are case-insensitive, keys are not: two keys can share a `drive_file_id`, and trashing via the stale alias destroys the live file.
+- Snapshot upload is best effort, but a failure sets `manifest_snapshot_error` (exit 2). It is always resumable (the manifest exceeds Drive's 5 MB single-request limit) and skipped when Drive's `md5Checksum` matches.
+- Save must create parent directories. Write local state through `utils.atomic_write_json`.
 - Fast path: matching mtime and size skips upload without recomputing MD5.
 - If mtime differs, compute MD5; matching MD5 skips upload, differing MD5 uploads.
 - If MD5 cannot be computed, upload rather than silently losing changes.
