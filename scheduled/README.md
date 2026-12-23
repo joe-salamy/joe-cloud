@@ -165,8 +165,12 @@ phone's own subnet, Tailscale included, but its RemotePairing port (49152)
 accepts a paired host from any address. `iphone-tailscale.py` backs up through
 that port with [pymobiledevice3](https://github.com/doronz88/pymobiledevice3)
 into the same folder; `uv` fetches the pinned version on first use. It needs
-the phone on Wi-Fi (any network; cellular alone is refused), Tailscale
-connected, and a charger, so it does not ask for the passcode all day long.
+the phone on Wi-Fi (any network), Tailscale connected, and a charger, so it
+does not ask for the passcode all day long.
+
+It does not use mobile data: without Wi-Fi iOS refuses the connection, so no
+backup starts, and a running one checks every 5 seconds and stops within
+seconds of the phone leaving Wi-Fi. Another phone's hotspot counts as Wi-Fi.
 
 One-time pairing, with the phone plugged into OMEN and trusted:
 

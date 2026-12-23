@@ -14,6 +14,7 @@ host from any address. This opens a tunnel through that port, without root.
 """
 
 import asyncio
+import os
 import sys
 import time
 from pathlib import Path
@@ -27,6 +28,7 @@ HEARTBEAT_SECONDS = 30
 # Received bytes per heartbeat that count as activity. An idle tunnel stays
 # well below this; the ACKs for data sent to the phone alone exceed it.
 ACTIVE_BYTES = 20_000
+WIFI_CHECK_SECONDS = 5
 
 
 def log(message: str) -> None:
@@ -53,7 +55,28 @@ async def heartbeat(tunnel: UserspaceRsdTunnel) -> None:
         previous = received
 
 
-async def backup(tunnel: UserspaceRsdTunnel, directory: Path) -> None:
+async def stop_without_wifi(ip: str) -> None:
+    """Exit the process once the phone leaves Wi-Fi: Tailscale would carry the
+    open tunnel over to cellular and use up mobile data. iOS refuses new
+    RemotePairing connections when it has no Wi-Fi."""
+    refused = 0
+    while refused < 2:
+        await asyncio.sleep(WIFI_CHECK_SECONDS)
+        try:
+            async with asyncio.timeout(CONNECT_TIMEOUT):
+                _, writer = await asyncio.open_connection(ip, PORT)
+            writer.close()
+            refused = 0
+        except ConnectionRefusedError:
+            refused += 1
+        except OSError:  # includes timeouts: slow Wi-Fi, not proof of cellular
+            pass
+    log("the phone left Wi-Fi; stopping so the backup does not use mobile data")
+    # Closing the tunnel cleanly would wait on the phone and keep sending.
+    os._exit(1)
+
+
+async def backup(tunnel: UserspaceRsdTunnel, ip: str, directory: Path) -> None:
     reported = -1.0
 
     def progress(percent: float) -> None:
@@ -63,13 +86,17 @@ async def backup(tunnel: UserspaceRsdTunnel, directory: Path) -> None:
             log(f"progress: {percent:.0f}%")
 
     service = Mobilebackup2Service(tunnel.rsd)
-    beat = asyncio.create_task(heartbeat(tunnel))
+    watchers = [
+        asyncio.create_task(heartbeat(tunnel)),
+        asyncio.create_task(stop_without_wifi(ip)),
+    ]
     try:
         await service.backup(
             full=False, backup_directory=directory, progress_callback=progress
         )
     finally:
-        beat.cancel()
+        for watcher in watchers:
+            watcher.cancel()
     log("Backup Successful.")
 
 
@@ -89,7 +116,7 @@ async def main(command: str, udid: str, ip: str, *rest: str) -> int:
             print("true" if on else "false")
             return 0
         if command == "backup":
-            await backup(tunnel, Path(rest[0]))
+            await backup(tunnel, ip, Path(rest[0]))
             return 0
         raise SystemExit(f"unknown command: {command}")
     finally:
