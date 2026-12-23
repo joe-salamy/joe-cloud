@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # OMEN iPhone job (joe-cloud-iphone.service), started when iphone-gate.sh
 # can reach the phone: back it up with libimobiledevice over Wi-Fi, or over
-# USB when it is plugged in but not visible on the network, then upload the
-# backup folder as the "iphone" profile. Nothing is uploaded unless the
-# phone backup succeeded and is encrypted, so a half-written or plaintext
-# backup never replaces the Drive copy.
+# USB when it is plugged in but not visible on the network, or with
+# iphone-tailscale.py when it is away from home, then upload the backup folder
+# as the "iphone" profile. Nothing is uploaded unless the phone backup
+# succeeded and is encrypted, so a half-written or plaintext backup never
+# replaces the Drive copy.
 #
 # Set IPHONE_UDID (systemctl --user edit joe-cloud-iphone.service) when
 # more than one device is paired; otherwise the first one found is backed up.
@@ -15,18 +16,18 @@ source "$(dirname "$0")/lib.sh"
 
 PHONE_DIR="$HOME/Backups/iphone" # backup_root in config.iphone.yaml
 PHONE_LOG="$STATE_DIR/idevicebackup2.log"
-# Stop idevicebackup2 when its log stops growing (Wi-Fi dropped mid-backup or
+# Stop the phone backup when its log stops growing (Wi-Fi dropped mid-backup or
 # a passcode prompt that never gets answered) or it runs too long, so the
 # oneshot exits and the hourly timer and stale reminder keep working.
 IDLE_TIMEOUT=${IPHONE_IDLE_TIMEOUT:-600}
 MAX_TIMEOUT=${IPHONE_MAX_TIMEOUT:-21600}
-if ! find_iphone && ! { restart_netmuxd && find_iphone; }; then
-  log "no iPhone on Wi-Fi or USB; nothing backed up or uploaded"
+if ! reach_iphone; then
+  log "no iPhone on Wi-Fi or USB, or charging on Tailscale; nothing backed up or uploaded"
   exit 1
 fi
 
 today=$(date +%F)
-if ! encrypted=$(env "${IPHONE_ENV[@]}" ideviceinfo "${IPHONE_ARGS[@]}" -q com.apple.mobile.backup -k WillEncrypt 2>&1); then
+if ! encrypted=$("${IPHONE_ENCRYPTION[@]}" 2>&1); then
   log "could not reach the iPhone over $IPHONE_VIA: $encrypted"
   exit 1
 fi
@@ -43,7 +44,7 @@ fi
 mkdir -p "$PHONE_DIR"
 log "backing up the iPhone over $IPHONE_VIA into $PHONE_DIR (live output: $PHONE_LOG)"
 status=0
-env "${IPHONE_ENV[@]}" idevicebackup2 "${IPHONE_ARGS[@]}" backup "$PHONE_DIR" >"$PHONE_LOG" 2>&1 &
+"${IPHONE_BACKUP[@]}" "$PHONE_DIR" >"$PHONE_LOG" 2>&1 &
 pid=$!
 started=$(date +%s)
 last_activity=$started
@@ -58,9 +59,9 @@ while kill -0 "$pid" 2>/dev/null; do
     last_activity=$now
   fi
   if ((now - started >= MAX_TIMEOUT)); then
-    log "idevicebackup2 ran for ${MAX_TIMEOUT}s; stopping it"
+    log "the phone backup ran for ${MAX_TIMEOUT}s; stopping it"
   elif ((now - last_activity >= IDLE_TIMEOUT)); then
-    log "idevicebackup2 wrote nothing for ${IDLE_TIMEOUT}s; stopping it"
+    log "the phone backup wrote nothing for ${IDLE_TIMEOUT}s; stopping it"
   else
     continue
   fi
@@ -80,7 +81,7 @@ if ((status == 0)); then
 fi
 if ((status)); then
   tail -n 20 "$PHONE_LOG"
-  log "idevicebackup2 failed (exit $status); nothing uploaded, the next hourly check retries"
+  log "phone backup over $IPHONE_VIA failed (exit $status); nothing uploaded, the next hourly check retries"
   exit "$status"
 fi
 log "iPhone backup complete"

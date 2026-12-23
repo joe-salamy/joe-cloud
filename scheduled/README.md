@@ -9,7 +9,7 @@ any. Messages are sent only when there is something to act on.
 | Host          | Unit                   | When                                                  | Config               |
 |---------------|------------------------|-------------------------------------------------------|----------------------|
 | omen          | `joe-cloud-nightly` | 03:00 Pacific (±10 min), catches up after downtime    | `config.omen.yaml`   |
-| omen          | `joe-cloud-iphone`  | hourly check; once a day, on Wi-Fi or plugged in USB  | `config.iphone.yaml` |
+| omen          | `joe-cloud-iphone`  | hourly check; once a day, on Wi-Fi, USB or Tailscale  | `config.iphone.yaml` |
 | inspiron-3535 | `joe-cloud-evening` | after 18:00, once on AC for 30+ min (see below)       | `config.linux.yaml`  |
 
 Uploads hold a host-wide lock (`joe-cloud.lock`), so OMEN's two jobs never
@@ -105,7 +105,9 @@ The timer fires hourly. `iphone-gate.sh` lets a run start when no iPhone backup
 has succeeded today, fewer than 3 uploads were tried today, the phone is
 reachable, and DNS works. Reachable means netmuxd lists it (Wi-Fi), or else
 `idevice_id -l` does (USB); Wi-Fi wins when both do. So plugging the phone
-into OMEN gets it backed up within the hour even without Wi-Fi.
+into OMEN gets it backed up within the hour even without Wi-Fi. When neither
+finds it, a phone that is charging elsewhere with Tailscale on counts too (see
+"Away from home" below).
 
 Ubuntu's `usbmuxd` 1.1.1 cannot find phones on the network, so Wi-Fi goes
 through [netmuxd](https://github.com/jkcoxson/netmuxd), run as the user
@@ -116,7 +118,8 @@ under the same mDNS name, so the gate restarts it before looking.
 
 1. checks that backup encryption is on (`WillEncrypt`), else stops;
 2. runs `idevicebackup2 [-n] -u UDID backup ~/Backups/iphone` over the chosen
-   transport (incremental after the first run);
+   transport, or `iphone-tailscale.py backup` over Tailscale (incremental
+   after the first run);
 3. only if that succeeded, runs `joe-cloud --config config.iphone.yaml --prune`.
    `--prune` marks files the phone dropped as pruned and keeps their Drive
    copies; trash them by hand with `--prune-trash` when you want the space.
@@ -149,12 +152,42 @@ With more than one paired device, set its UDID:
 `systemctl --user edit joe-cloud-iphone.service` and add
 `[Service]` / `Environment=IPHONE_UDID=<udid>`.
 
-iOS asks for the phone's passcode at the start of every backup, over USB and
-Wi-Fi alike (seen on iOS 27.2.1, 2026-12-11: "Waiting for passcode to be
-entered on the device" in `idevicebackup2.log`). The run waits until it is
-entered on the phone, so a daily backup needs one tap-and-passcode from you.
+iOS asks for the phone's passcode at the start of every backup, over USB,
+Wi-Fi and Tailscale alike (seen on iOS 27.2.1, 2026-12-11: "Waiting for
+passcode to be entered on the device" in `idevicebackup2.log`). The run waits
+until it is entered on the phone, so a daily backup needs one tap-and-passcode
+from you.
 
-`iphone-backup.sh` stops `idevicebackup2` when `idevicebackup2.log` stops
+### Away from home
+
+iOS resets connections to its normal sync port (62078) from outside the
+phone's own subnet, Tailscale included, but its RemotePairing port (49152)
+accepts a paired host from any address. `iphone-tailscale.py` backs up through
+that port with [pymobiledevice3](https://github.com/doronz88/pymobiledevice3)
+into the same folder; `uv` fetches the pinned version on first use. It needs
+the phone on Wi-Fi (any network; cellular alone is refused), Tailscale
+connected, and a charger, so it does not ask for the passcode all day long.
+
+One-time pairing, with the phone plugged into OMEN and trusted:
+
+```sh
+uvx -p 3.14 --from pymobiledevice3==11.82.0 pymobiledevice3 lockdown remotepairing --pair
+chmod 600 ~/.local/share/pymobiledevice3/remote_*.plist   # private key: gives access to the phone
+```
+
+Phone plugged into another machine instead: forward its usbmuxd socket with
+`ssh -N -L $XDG_RUNTIME_DIR/iphone-relay.sock:/var/run/usbmuxd HOST` and add
+`--usbmux $XDG_RUNTIME_DIR/iphone-relay.sock` to the pairing command.
+
+The phone's Tailscale name defaults to `iphone`; set `IPHONE_TAILSCALE_HOST`
+in the service to change it. The first full backup must be made over USB or
+Wi-Fi. Every run sends the phone the last backup's index (about 340 MB), so
+even a small update takes a while on slow Wi-Fi: the first one, 5.4 GB on
+2026-12-23, took 44 minutes.
+
+### Timeouts
+
+`iphone-backup.sh` stops the phone backup when `idevicebackup2.log` stops
 growing for 10 minutes (default `IPHONE_IDLE_TIMEOUT=600`, e.g. Wi-Fi dropped
 mid-backup or an unanswered passcode prompt) or when the backup has run for 6
 hours (`IPHONE_MAX_TIMEOUT=21600`). The failed run exits, so the hourly timer

@@ -80,14 +80,14 @@ restart_netmuxd() {
 }
 
 # find_iphone — pick the iPhone to back up, Wi-Fi (netmuxd) first, then USB.
-# Sets IPHONE_ENV (environment pointing libimobiledevice at the right muxer;
-# run idevice* tools as `env "${IPHONE_ENV[@]}" tool`), IPHONE_ARGS (flags
-# naming that device and transport) and IPHONE_VIA ("Wi-Fi" or "USB");
-# returns 1 when it is reachable neither way. IPHONE_UDID picks the device
-# when several are paired; otherwise the first one listed, pinned by UDID so
-# every later idevice* call hits the same one.
+# Sets IPHONE_VIA ("Wi-Fi", "USB" or "Tailscale") and two commands for that
+# phone and transport: IPHONE_ENCRYPTION prints true when backups are
+# encrypted, IPHONE_BACKUP plus a folder backs it up into there. Returns 1 when
+# it is reachable neither way. IPHONE_UDID picks the device when several are
+# paired; otherwise the first one listed, pinned by UDID so every later
+# command hits the same one.
 find_iphone() {
-  local udid net= usb
+  local udid net= usb tool=() device=()
   [[ -S $NETMUXD_SOCKET ]] && net=$(USBMUXD_SOCKET_ADDRESS="UNIX:$NETMUXD_SOCKET" idevice_id -n 2>/dev/null)
   usb=$(idevice_id -l 2>/dev/null)
   if [[ -n ${IPHONE_UDID:-} ]]; then
@@ -96,16 +96,42 @@ find_iphone() {
     grep -qxF "$udid" <<<"$usb" && usb=$udid || usb=
   fi
   if [[ -n $net ]]; then
-    IPHONE_ENV=("USBMUXD_SOCKET_ADDRESS=UNIX:$NETMUXD_SOCKET")
-    IPHONE_ARGS=(-n -u "${net%%$'\n'*}")
+    tool=(env "USBMUXD_SOCKET_ADDRESS=UNIX:$NETMUXD_SOCKET")
+    device=(-n -u "${net%%$'\n'*}")
     IPHONE_VIA=Wi-Fi
   elif [[ -n $usb ]]; then
-    IPHONE_ENV=()
-    IPHONE_ARGS=(-u "${usb%%$'\n'*}")
+    device=(-u "${usb%%$'\n'*}")
     IPHONE_VIA=USB
   else
     return 1
   fi
+  IPHONE_ENCRYPTION=("${tool[@]}" ideviceinfo "${device[@]}" -q com.apple.mobile.backup -k WillEncrypt)
+  IPHONE_BACKUP=("${tool[@]}" idevicebackup2 "${device[@]}" backup)
+}
+
+# find_iphone_tailscale — the same for a phone away from this network, through
+# iphone-tailscale.py. Needs the RemotePairing record from the one-time setup
+# in README.md. Only a charging phone counts: it is reachable all day, and
+# every attempt puts a passcode prompt on its screen.
+find_iphone_tailscale() {
+  local records="$HOME/.local/share/pymobiledevice3" udid=${IPHONE_UDID:-} record ip
+  local tool=("$HOME/.local/bin/uv" run --quiet --script "$REPO/scheduled/iphone-tailscale.py")
+  if [[ -z $udid ]]; then
+    record=$(compgen -G "$records/remote_*.plist" | head -n 1)
+    udid=${record##*/remote_}
+    udid=${udid%.plist}
+  fi
+  [[ -n $udid && -f $records/remote_$udid.plist ]] || return 1
+  ip=$(tailscale ip -4 "${IPHONE_TAILSCALE_HOST:-iphone}" 2>/dev/null) || return 1
+  "${tool[@]}" charging "$udid" "$ip" >/dev/null 2>&1 || return 1
+  IPHONE_ENCRYPTION=("${tool[@]}" encryption "$udid" "$ip")
+  IPHONE_BACKUP=("${tool[@]}" backup "$udid" "$ip")
+  IPHONE_VIA=Tailscale
+}
+
+# reach_iphone — try every route, the local ones first.
+reach_iphone() {
+  find_iphone || { restart_netmuxd && find_iphone; } || find_iphone_tailscale
 }
 
 # repo_report [ROOT] — markdown list of repos with work not on any remote.
