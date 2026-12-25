@@ -15,12 +15,15 @@ host from any address. This opens a tunnel through that port, without root.
 
 import asyncio
 import os
+import plistlib
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 from pymobiledevice3.remote.userspace_tunnel import UserspaceRsdTunnel
-from pymobiledevice3.services.mobilebackup2 import Mobilebackup2Service
+from pymobiledevice3.services import mobilebackup2
+from pymobiledevice3.services.device_link import DeviceLink, DLMessage
 
 PORT = 49152  # RemotePairing
 CONNECT_TIMEOUT = 40
@@ -29,6 +32,7 @@ HEARTBEAT_SECONDS = 30
 # well below this; the ACKs for data sent to the phone alone exceed it.
 ACTIVE_BYTES = 20_000
 WIFI_CHECK_SECONDS = 5
+SLOW_STAGE_SECONDS = 5
 
 
 def log(message: str) -> None:
@@ -76,6 +80,51 @@ async def stop_without_wifi(ip: str) -> None:
     os._exit(1)
 
 
+class BackupLink(DeviceLink):
+    """DeviceLink with binary replies and a log line per slow stage.
+
+    iOS asks for the listing of all 256 backup folders at the start and end of
+    a backup, one at a time. As XML, pymobiledevice3's default, that is three
+    times the data; idevicebackup2 sends binary too."""
+
+    stage = "connecting"
+    stage_messages = 0
+    stage_started = 0.0
+
+    async def status_response(
+        self, status_code: int, status_str: str = "", status_dict: Any = None
+    ) -> None:
+        # Whole seconds, as in XML and from idevicebackup2: only binary keeps
+        # the fraction, and iOS never sees it otherwise.
+        for entry in (status_dict or {}).values():
+            modified = entry.get("DLFileModificationDate")
+            if modified is not None:
+                entry["DLFileModificationDate"] = modified.replace(microsecond=0)
+        await self.service.send_plist(
+            [
+                "DLMessageStatusResponse",
+                status_code & 0xFFFFFFFFFFFFFFFF,
+                status_str or "___EmptyParameterString___",
+                status_dict if status_dict is not None else {},
+            ],
+            fmt=plistlib.FMT_BINARY,
+        )
+
+    async def receive_message(self) -> DLMessage:
+        """Time each run of same-named requests, up to the next other one."""
+        message = await super().receive_message()
+        now = time.monotonic()
+        if message[0] != self.stage:
+            seconds = now - self.stage_started
+            if self.stage_messages and seconds >= SLOW_STAGE_SECONDS:
+                log(f"{self.stage} x{self.stage_messages} took {seconds:.0f}s")
+            self.stage = message[0]
+            self.stage_messages = 0
+            self.stage_started = now
+        self.stage_messages += 1
+        return message
+
+
 async def backup(tunnel: UserspaceRsdTunnel, ip: str, directory: Path) -> None:
     reported = -1.0
 
@@ -85,7 +134,8 @@ async def backup(tunnel: UserspaceRsdTunnel, ip: str, directory: Path) -> None:
             reported = percent
             log(f"progress: {percent:.0f}%")
 
-    service = Mobilebackup2Service(tunnel.rsd)
+    mobilebackup2.DeviceLink = BackupLink  # the service has no hook for it
+    service = mobilebackup2.Mobilebackup2Service(tunnel.rsd)
     watchers = [
         asyncio.create_task(heartbeat(tunnel)),
         asyncio.create_task(stop_without_wifi(ip)),

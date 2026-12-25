@@ -185,9 +185,14 @@ Phone plugged into another machine instead: forward its usbmuxd socket with
 
 The phone's Tailscale name defaults to `iphone`; set `IPHONE_TAILSCALE_HOST`
 in the service to change it. The first full backup must be made over USB or
-Wi-Fi. Every run sends the phone the last backup's index (about 340 MB), so
-even a small update takes a while on slow Wi-Fi: the first one, 5.4 GB on
-2026-12-23, took 44 minutes.
+Wi-Fi. Every run sends the phone the last backup's index (about 340 MB) twice,
+so even a small update takes a while: 5.2 GB took 21 minutes on 2026-12-25.
+
+iOS re-encrypts and resends its big databases in full every time (Photos,
+Messages, Health and a few others, about 4.4 GB), so neither the phone nor the
+Drive upload can send only the changed parts. The Drive upload fills OMEN's
+uplink (about 5 MB/s), so more `upload_workers` do not help.
+`idevicebackup2.log` shows how long each slow stage took.
 
 ### Timeouts
 
