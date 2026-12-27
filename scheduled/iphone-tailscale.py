@@ -94,12 +94,14 @@ class BackupLink(DeviceLink):
     async def status_response(
         self, status_code: int, status_str: str = "", status_dict: Any = None
     ) -> None:
-        # Whole seconds, as in XML and from idevicebackup2: only binary keeps
-        # the fraction, and iOS never sees it otherwise.
-        for entry in (status_dict or {}).values():
-            modified = entry.get("DLFileModificationDate")
-            if modified is not None:
-                entry["DLFileModificationDate"] = modified.replace(microsecond=0)
+        # Listings only (the free-space reply is a plain number). Whole seconds,
+        # as in XML and from idevicebackup2: only binary keeps the fraction, and
+        # iOS never sees it otherwise.
+        if isinstance(status_dict, dict):
+            for entry in status_dict.values():
+                modified = entry.get("DLFileModificationDate")
+                if modified is not None:
+                    entry["DLFileModificationDate"] = modified.replace(microsecond=0)
         await self.service.send_plist(
             [
                 "DLMessageStatusResponse",
