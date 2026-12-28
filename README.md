@@ -46,6 +46,9 @@ name, so a moved folder is invisible until its config's parent path matches.
 `config.iphone.yaml` uploads OMEN's iPhone backup (libimobiledevice
 `idevicebackup2`, over Wi-Fi or USB) as its own profile; see `scheduled/README.md`.
 
+`config.ipod.yaml` uploads the encrypted archive of an old iPod touch, a one-time
+copy kept on the 3535, as its own profile.
+
 Edit `config.yaml` before running a backup:
 
 - `backup_root`: profile directory to scan; blank means the current user's home directory.

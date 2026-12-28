@@ -170,6 +170,7 @@ exclude_path_patterns:
   - ".config/discord/*" # 666M Electron cache — re-downloadable
   - ".mozilla/firefox/*/storage/*" # 384M site storage; bookmarks/history (places.sqlite) kept
   - "restore/*" # Restored archives (see exclude_dirs) — already on Drive
+  - "Backups/ipod*" # Plaintext iPod copy: only its encrypted archive goes to Drive (config.ipod.yaml)
   - "opt/*" # REAPER/DecentSampler installs — re-downloadable
   - "go/*" # Go module cache and built binaries (go install)
   - ".atuin/bin/*" # atuin binary — re-downloadable

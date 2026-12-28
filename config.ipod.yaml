@@ -1,0 +1,39 @@
+# iPod touch 5 archive (3535) — select with:
+#   joe-cloud --config config.ipod.yaml
+# One-time copy of a jailbroken iPod touch (iOS 6.1), not on a timer.
+#
+# backup_root holds only the password-protected 7z volumes. The readable copy
+# they are made from is in ~/Backups/ipod and must never be uploaded:
+# config.linux.yaml excludes "Backups/ipod*".
+# Every volume is needed to open the archive, hence no exclusions or size limit.
+#
+# Restore: joe-cloud --config config.ipod.yaml --restore --output ~/Backups/ipod-restore
+# then open the .7z.001 file with 7z; it asks for the archive password.
+
+backup_root: "~/Backups/ipod-drive"
+
+exclude_dirs: []
+exclude_files: []
+exclude_path_patterns: []
+include_path_patterns: []
+exclude_specific_files: []
+exclude_symlinks: true
+
+max_file_size_mb: null # unlimited
+size_limits_by_type: {}
+no_size_limit: []
+
+# Not a machine: no _machine_state/ next to the archive.
+machine_state_collectors: []
+
+profile_name: "ipod"
+drive_parent_folder_name: "joeCloud"
+
+# manifest_path auto-derives to ~/.joe-cloud/profiles/ipod/manifest.json.
+credentials_path: "credentials.json"
+token_path: "~/.joe-cloud/token.json"
+
+resumable_threshold_mb: 5
+upload_workers: 4
+max_retries: 8
+writes_per_second: 0
