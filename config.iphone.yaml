@@ -18,7 +18,7 @@
 # Restore: joe-cloud --config config.iphone.yaml --restore --output ~/Backups/iphone-restore
 # then: idevicebackup2 -i restore --system --settings ~/Backups/iphone-restore
 
-backup_root: "~/Backups/iphone" # keep in sync with PHONE_DIR in scheduled/iphone-backup.sh
+backup_root: "~/Backups/iphone" # keep in sync with PHONE_DIR in scheduled/lib.sh
 
 exclude_dirs: []
 exclude_files: []

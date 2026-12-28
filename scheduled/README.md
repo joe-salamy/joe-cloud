@@ -133,7 +133,7 @@ One-time setup on OMEN, with the phone plugged in:
 sudo apt install libimobiledevice-utils usbmuxd
 idevicepair pair                                 # tap "Trust" on the phone
 idevicebackup2 -i encryption on                  # save this password: restore needs it
-idevicebackup2 backup ~/Backups/iphone           # first full backup over USB (optional, faster)
+idevicebackup2 -u UDID backup ~/Backups/iphone   # first full backup over USB; UDID from `idevice_id -l`
 ```
 
 For Wi-Fi, install netmuxd (pinned to a tested commit; `--locked` matters,
@@ -148,7 +148,11 @@ scheduled/install.sh
 USBMUXD_SOCKET_ADDRESS=UNIX:$XDG_RUNTIME_DIR/netmuxd.sock idevice_id -n   # unplugged, on the home Wi-Fi: lists the phone
 ```
 
-With more than one paired device, set its UDID:
+The job only ever backs up one device: the one whose backup is already in
+`~/Backups/iphone`, which is why the first backup is made by hand. Any other
+iPhone, iPad or iPod plugged into OMEN is ignored. With no backup there, or
+backups of several devices, it logs that and does nothing. To choose the device
+yourself, for example after replacing the phone, run
 `systemctl --user edit joe-cloud-iphone.service` and add
 `[Service]` / `Environment=IPHONE_UDID=<udid>`.
 

@@ -7,14 +7,13 @@
 # succeeded and is encrypted, so a half-written or plaintext backup never
 # replaces the Drive copy.
 #
-# Set IPHONE_UDID (systemctl --user edit joe-cloud-iphone.service) when
-# more than one device is paired; otherwise the first one found is backed up.
+# Only the iPhone whose backup is already in PHONE_DIR is backed up, never
+# another device; IPHONE_UDID overrides that (see pin_iphone in lib.sh).
 
 JOB=iphone
 BACKUP_NAME="iPhone backup"
 source "$(dirname "$0")/lib.sh"
 
-PHONE_DIR="$HOME/Backups/iphone" # backup_root in config.iphone.yaml
 PHONE_LOG="$STATE_DIR/idevicebackup2.log"
 # Stop the phone backup when its log stops growing (Wi-Fi dropped mid-backup or
 # a passcode prompt that never gets answered) or it runs too long, so the

@@ -66,41 +66,63 @@ stale_check() {
 # through netmuxd (netmuxd.service) on its own socket; USB stays on usbmuxd.
 NETMUXD_SOCKET="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/netmuxd.sock"
 
+PHONE_DIR="$HOME/Backups/iphone" # backup_root in config.iphone.yaml
+
+# pin_iphone — set IPHONE_UDID to the one device this job may back up, so a
+# second iPhone, iPad or iPod that is plugged in is never taken for it: the
+# device whose backup is already in PHONE_DIR (idevicebackup2 names the folder
+# after the UDID), unless the service sets IPHONE_UDID. Returns 1 rather than
+# guess when PHONE_DIR holds no backup or several.
+pin_iphone() {
+  [[ -z ${IPHONE_UDID:-} ]] || return 0
+  local dir found=()
+  for dir in "$PHONE_DIR"/*/; do
+    dir=$(basename "$dir")
+    [[ $dir =~ ^([0-9a-f]{40}|[0-9A-F]{8}-[0-9A-F]{16})$ ]] && found+=("$dir")
+  done
+  if ((${#found[@]} != 1)); then
+    log "cannot tell which device is the iPhone: ${#found[@]} device backups in $PHONE_DIR, expected 1; set IPHONE_UDID (scheduled/README.md)"
+    return 1
+  fi
+  IPHONE_UDID=${found[0]}
+}
+
+# lists_iphone -n|-l — whether idevice_id lists the pinned iPhone on Wi-Fi
+# (-n, netmuxd) or USB (-l, usbmuxd).
+lists_iphone() {
+  local tool=()
+  if [[ $1 == -n ]]; then
+    [[ -S $NETMUXD_SOCKET ]] || return 1
+    tool=(env "USBMUXD_SOCKET_ADDRESS=UNIX:$NETMUXD_SOCKET")
+  fi
+  grep -qxF -- "$IPHONE_UDID" <<<"$("${tool[@]}" idevice_id "$1" 2>/dev/null)"
+}
+
 # restart_netmuxd — make netmuxd browse mDNS afresh (a long-running one can
 # miss a phone that comes back under the same service name), then give it up
-# to 10 s to see a device. Does nothing when netmuxd.service is not running.
+# to 10 s to see the iPhone. Does nothing when netmuxd.service is not running.
 restart_netmuxd() {
   systemctl --user try-restart netmuxd.service 2>/dev/null || return 0
   local i
   for i in {1..10}; do
     sleep 1
-    [[ -S $NETMUXD_SOCKET ]] && [[ -n $(USBMUXD_SOCKET_ADDRESS="UNIX:$NETMUXD_SOCKET" idevice_id -n 2>/dev/null) ]] && return 0
+    lists_iphone -n && return 0
   done
   return 0
 }
 
-# find_iphone — pick the iPhone to back up, Wi-Fi (netmuxd) first, then USB.
+# find_iphone — look for the pinned iPhone, Wi-Fi (netmuxd) first, then USB.
 # Sets IPHONE_VIA ("Wi-Fi", "USB" or "Tailscale") and two commands for that
 # phone and transport: IPHONE_ENCRYPTION prints true when backups are
 # encrypted, IPHONE_BACKUP plus a folder backs it up into there. Returns 1 when
-# it is reachable neither way. IPHONE_UDID picks the device when several are
-# paired; otherwise the first one listed, pinned by UDID so every later
-# command hits the same one.
+# it is reachable neither way.
 find_iphone() {
-  local udid net= usb tool=() device=()
-  [[ -S $NETMUXD_SOCKET ]] && net=$(USBMUXD_SOCKET_ADDRESS="UNIX:$NETMUXD_SOCKET" idevice_id -n 2>/dev/null)
-  usb=$(idevice_id -l 2>/dev/null)
-  if [[ -n ${IPHONE_UDID:-} ]]; then
-    udid=$IPHONE_UDID
-    grep -qxF "$udid" <<<"$net" && net=$udid || net=
-    grep -qxF "$udid" <<<"$usb" && usb=$udid || usb=
-  fi
-  if [[ -n $net ]]; then
+  local tool=() device=(-u "$IPHONE_UDID")
+  if lists_iphone -n; then
     tool=(env "USBMUXD_SOCKET_ADDRESS=UNIX:$NETMUXD_SOCKET")
-    device=(-n -u "${net%%$'\n'*}")
+    device=(-n "${device[@]}")
     IPHONE_VIA=Wi-Fi
-  elif [[ -n $usb ]]; then
-    device=(-u "${usb%%$'\n'*}")
+  elif lists_iphone -l; then
     IPHONE_VIA=USB
   else
     return 1
@@ -114,14 +136,9 @@ find_iphone() {
 # in README.md. Only a charging phone counts: it is reachable all day, and
 # every attempt puts a passcode prompt on its screen.
 find_iphone_tailscale() {
-  local records="$HOME/.local/share/pymobiledevice3" udid=${IPHONE_UDID:-} record ip
+  local udid=$IPHONE_UDID ip
   local tool=("$HOME/.local/bin/uv" run --quiet --script "$REPO/scheduled/iphone-tailscale.py")
-  if [[ -z $udid ]]; then
-    record=$(compgen -G "$records/remote_*.plist" | head -n 1)
-    udid=${record##*/remote_}
-    udid=${udid%.plist}
-  fi
-  [[ -n $udid && -f $records/remote_$udid.plist ]] || return 1
+  [[ -f $HOME/.local/share/pymobiledevice3/remote_$udid.plist ]] || return 1
   ip=$(tailscale ip -4 "${IPHONE_TAILSCALE_HOST:-iphone}" 2>/dev/null) || return 1
   "${tool[@]}" charging "$udid" "$ip" >/dev/null 2>&1 || return 1
   IPHONE_ENCRYPTION=("${tool[@]}" encryption "$udid" "$ip")
@@ -131,6 +148,7 @@ find_iphone_tailscale() {
 
 # reach_iphone — try every route, the local ones first.
 reach_iphone() {
+  pin_iphone || return 1
   find_iphone || { restart_netmuxd && find_iphone; } || find_iphone_tailscale
 }
 
