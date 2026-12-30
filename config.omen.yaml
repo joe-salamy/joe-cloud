@@ -212,6 +212,7 @@ size_limits_by_type:
   ".dll": 0 # Shared libraries — bundled with apps, re-downloadable
   ".ort": 0 # ONNX Runtime models — large ML artifacts, re-downloadable
   ".appimage": 0 # Portable Linux apps — re-downloadable
+  ".dump": 2048 # Hindsight pg_dump, 179 MB and growing; the 150 MB default skipped it from 2026-12-27
 
 # Extensions that are NEVER size-limited (personal media to preserve)
 no_size_limit:
