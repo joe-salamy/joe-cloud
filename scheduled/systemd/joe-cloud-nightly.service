@@ -6,6 +6,9 @@ Documentation=file://%h/Code/joe-cloud/scheduled/README.md
 Type=oneshot
 WorkingDirectory=%h/Code/joe-cloud
 ExecStart=%h/Code/joe-cloud/scheduled/omen-nightly.sh
+# A hung run would block the timer, and with it the stale-backup reminder. Long
+# enough to wait for the lock while the iPhone job uploads a full backup.
+TimeoutStartSec=20h
 Nice=10
 IOSchedulingClass=idle
 # SIGTERM makes joe-cloud checkpoint; in-flight uploads get this long.

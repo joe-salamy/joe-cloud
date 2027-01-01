@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import random
@@ -11,6 +12,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TypeVar
+
+from joe_cloud.utils import atomic_write_json
 
 logger = logging.getLogger(__name__)
 
@@ -154,9 +157,7 @@ class DriveAPI:
                 )
                 creds = flow.run_local_server(port=0)
 
-            os.makedirs(os.path.dirname(token_path), exist_ok=True)
-            with open(token_path, "w", encoding="utf-8") as f:
-                f.write(creds.to_json())
+            atomic_write_json(token_path, json.loads(creds.to_json()))
 
         self._credentials = creds
         self._local.service = self._build_service(creds)

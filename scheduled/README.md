@@ -13,7 +13,8 @@ any. Messages are sent only when there is something to act on.
 | inspiron-3535 | `joe-cloud-evening` | after 18:00, once on AC for 30+ min (see below)       | `config.linux.yaml`  |
 
 Uploads hold a host-wide lock (`joe-cloud.lock`), so OMEN's two jobs never
-upload at the same time; the later one waits.
+upload at the same time; the later one waits. A run that hangs is stopped after
+20 hours (12 on the 3535), so the next one and the stale reminder still fire.
 
 ## Install
 
@@ -31,7 +32,8 @@ the units into `~/.config/systemd/user`, and enables the timer.
 ## The 3535's evening run
 
 Closing the lid shuts the laptop down, so the run waits until the laptop is
-likely to stay on. The timer fires every 5 minutes all day, and
+likely to stay on. The timer fires every 5 minutes from 17:00 to midnight, and
+every 15 minutes the rest of the day for the stale-backup reminder.
 `laptop-gate.sh` (the unit's `ExecCondition`) lets a run start only when:
 
 - it is 18:00 or later,
@@ -64,10 +66,11 @@ What gets sent:
   prunes, or the manifest snapshot failed). The message includes the last 60
   lines of output.
 - **Backup failed on HOST**: any other non-zero exit.
-- **iPhone backup finished with errors / failed on omen**: the same, for the
-  phone's Drive upload. A failed `idevicebackup2` run is only logged (the phone
-  leaving the Wi-Fi or being unplugged mid-backup is normal); the next hourly
-  check retries.
+- **iPhone backup finished with errors / failed on omen**: the same for the
+  phone's Drive upload, and once a day when the phone backup itself fails for a
+  reason other than the phone leaving, staying locked or cancelling the backup.
+  Those are normal: they are only logged, the unit does not count as failed
+  (exit 75), and the next hourly check retries.
 - **iPhone backup encryption is off**: the job refuses to back up until it is
   on, once a day.
 - **localfin / autotrader / hindsight snapshot failed on omen**.
@@ -232,4 +235,5 @@ tail -f ~/.local/state/joe-cloud-scheduled/last-run.log
 State lives in `~/.local/state/joe-cloud-scheduled/`: `last-success`,
 `attempts`, `ac-streak`, `stale-nag`, `installed`, and `last-run.log`. The
 iPhone job keeps its own in `iphone/`: `last-success`, `uploads`, `stale-nag`,
-`encryption-nag`, `installed`, `idevicebackup2.log`, and `last-run.log`.
+`encryption-nag`, `failure-nag`, `installed`, `backup.lock`,
+`idevicebackup2.log`, and `last-run.log`.

@@ -8,6 +8,11 @@ WorkingDirectory=%h/Code/joe-cloud
 # Exit 1 = phone not reachable or already backed up today: skipped, not failed.
 ExecCondition=%h/Code/joe-cloud/scheduled/iphone-gate.sh
 ExecStart=%h/Code/joe-cloud/scheduled/iphone-backup.sh
+# The phone left or its passcode was not entered: normal, the next check retries.
+SuccessExitStatus=75
+# A hung run would block the timer, and with it the stale-backup reminder. Long
+# enough for a full phone backup (6 h limit) and a full upload (about 10 h).
+TimeoutStartSec=20h
 Nice=10
 IOSchedulingClass=idle
 # SIGTERM makes joe-cloud checkpoint; in-flight uploads get this long.

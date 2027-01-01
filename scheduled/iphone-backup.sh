@@ -9,6 +9,10 @@
 #
 # Only the iPhone whose backup is already in PHONE_DIR is backed up, never
 # another device; IPHONE_UDID overrides that (see pin_iphone in lib.sh).
+#
+# A phone that left, whose passcode nobody entered or whose owner cancelled the
+# backup exits EXIT_AWAY, which the unit counts as success; any other failed
+# phone backup is a failed unit.
 
 JOB=iphone
 BACKUP_NAME="iPhone backup"
@@ -20,15 +24,27 @@ PHONE_LOG="$STATE_DIR/idevicebackup2.log"
 # oneshot exits and the hourly timer and stale reminder keep working.
 IDLE_TIMEOUT=${IPHONE_IDLE_TIMEOUT:-600}
 MAX_TIMEOUT=${IPHONE_MAX_TIMEOUT:-21600}
+EXIT_AWAY=75 # SuccessExitStatus in joe-cloud-iphone.service
+# How both tools end when the passcode was not entered or the phone left.
+AWAY_ERRORS='Device locked \(MBErrorDomain/208\)|Could not receive from mobilebackup2|the phone left Wi-Fi|Connection[A-Za-z]*Error|TimeoutError'
+
+# A run by hand can overlap the hourly timer: two backups writing one folder, or
+# an upload of a folder the other is changing, would ruin the backup.
+exec 9>"$STATE_DIR/backup.lock"
+if ! flock -n 9; then
+  log "another iPhone backup is running; nothing backed up or uploaded"
+  exit "$EXIT_AWAY"
+fi
+
 if ! reach_iphone; then
   log "no iPhone on Wi-Fi or USB, or charging on Tailscale; nothing backed up or uploaded"
-  exit 1
+  exit "$EXIT_AWAY"
 fi
 
 today=$(date +%F)
 if ! encrypted=$("${IPHONE_ENCRYPTION[@]}" 2>&1); then
   log "could not reach the iPhone over $IPHONE_VIA: $encrypted"
-  exit 1
+  exit "$EXIT_AWAY"
 fi
 if [[ $encrypted != true ]]; then
   log "iPhone backup encryption is off (WillEncrypt: ${encrypted:-unset}); nothing backed up or uploaded"
@@ -39,6 +55,17 @@ if [[ $encrypted != true ]]; then
   fi
   exit 1
 fi
+
+# snapshot_finished — whether the backup folder holds a complete backup.
+snapshot_finished() {
+  python3 - "$PHONE_DIR/$IPHONE_UDID/Status.plist" <<'PY'
+import plistlib
+import sys
+
+with open(sys.argv[1], "rb") as status:
+    sys.exit(plistlib.load(status)["SnapshotState"] != "finished")
+PY
+}
 
 mkdir -p "$PHONE_DIR"
 log "backing up the iPhone over $IPHONE_VIA into $PHONE_DIR (live output: $PHONE_LOG)"
@@ -59,8 +86,10 @@ while kill -0 "$pid" 2>/dev/null; do
   fi
   if ((now - started >= MAX_TIMEOUT)); then
     log "the phone backup ran for ${MAX_TIMEOUT}s; stopping it"
+    status=124
   elif ((now - last_activity >= IDLE_TIMEOUT)); then
     log "the phone backup wrote nothing for ${IDLE_TIMEOUT}s; stopping it"
+    status=$EXIT_AWAY
   else
     continue
   fi
@@ -71,17 +100,38 @@ while kill -0 "$pid" 2>/dev/null; do
   done
   kill -KILL "$pid" 2>/dev/null
   wait "$pid" 2>/dev/null
-  status=124
   break
 done
 if ((status == 0)); then
   wait "$pid"
   status=$?
+  # idevicebackup2 can print "Backup Failed" and still exit 0.
+  if ((status == 0)) && ! snapshot_finished; then
+    log "the phone backup exited 0, but its Status.plist does not say finished"
+    status=1
+  fi
+  # A cancel is logged when it happens, which can be well before the last lines.
+  if ((status)) && { [[ $(tail -n 3 "$PHONE_LOG") =~ $AWAY_ERRORS ]] ||
+    grep -q 'User has cancelled the backup process' "$PHONE_LOG"; }; then
+    status=$EXIT_AWAY
+  fi
 fi
 if ((status)); then
-  tail -n 20 "$PHONE_LOG"
+  # idevicebackup2 redraws its progress bars with \r.
+  phone_output=$(tr '\r' '\n' <"$PHONE_LOG" | tail -n 20)
+  printf '%s\n' "$phone_output"
+fi
+if ((status == EXIT_AWAY)); then
+  log "the phone left, its passcode was not entered or the backup was cancelled on it (over $IPHONE_VIA); nothing uploaded, the next hourly check retries"
+  exit "$EXIT_AWAY"
+elif ((status)); then
   log "phone backup over $IPHONE_VIA failed (exit $status); nothing uploaded, the next hourly check retries"
-  exit "$status"
+  if [[ $(cat "$STATE_DIR/failure-nag" 2>/dev/null) != "$today" ]]; then
+    echo "$today" >"$STATE_DIR/failure-nag"
+    printf '# iPhone backup failed on %s\n\nThe phone backup over %s failed (exit %s). The phone did not just leave, stay locked or cancel, so this needs a look. The hourly check keeps retrying.\n\n```text\n%s\n```\n\nFull output until the next try: `%s`.\n' \
+      "$HOST" "$IPHONE_VIA" "$status" "$phone_output" "$PHONE_LOG" | notify "joe-cloud" "iPhone backup failed on $HOST"
+  fi
+  exit 1
 fi
 log "iPhone backup complete"
 

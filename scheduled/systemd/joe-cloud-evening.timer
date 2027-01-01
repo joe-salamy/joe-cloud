@@ -1,9 +1,12 @@
 [Unit]
-Description=Check every 5 minutes whether the 3535 can run its evening joe-cloud
+Description=Check whether the 3535 can run its evening joe-cloud
 
 [Timer]
-# All day, so laptop-gate.sh can measure how long the laptop has been on AC.
-OnCalendar=*:0/5
+# Every 5 minutes from an hour before laptop-gate.sh's 18:00 start, so it can
+# measure how long the laptop has been on AC. Every 15 minutes before that, only
+# for the gate's stale-backup reminder: a run needs no earlier ticks.
+OnCalendar=*-*-* 00..16:00/15:00
+OnCalendar=*-*-* 17..23:00/5:00
 AccuracySec=30s
 
 [Install]

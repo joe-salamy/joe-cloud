@@ -136,11 +136,15 @@ find_iphone() {
 # in README.md. Only a charging phone counts: it is reachable all day, and
 # every attempt puts a passcode prompt on its screen.
 find_iphone_tailscale() {
-  local udid=$IPHONE_UDID ip
+  local udid=$IPHONE_UDID ip err
   local tool=("$HOME/.local/bin/uv" run --quiet --script "$REPO/scheduled/iphone-tailscale.py")
   [[ -f $HOME/.local/share/pymobiledevice3/remote_$udid.plist ]] || return 1
   ip=$(tailscale ip -4 "${IPHONE_TAILSCALE_HOST:-iphone}" 2>/dev/null) || return 1
-  "${tool[@]}" charging "$udid" "$ip" >/dev/null 2>&1 || return 1
+  if ! err=$("${tool[@]}" charging "$udid" "$ip" 2>&1); then
+    # A plain "no" (not charging) prints nothing.
+    [[ -z $err ]] || log "iPhone not reachable over Tailscale: ${err##*$'\n'}"
+    return 1
+  fi
   IPHONE_ENCRYPTION=("${tool[@]}" encryption "$udid" "$ip")
   IPHONE_BACKUP=("${tool[@]}" backup "$udid" "$ip")
   IPHONE_VIA=Tailscale
@@ -210,7 +214,9 @@ run_backup() {
   COLUMNS=120 flock "$STATE_ROOT/joe-cloud.lock" \
     "$REPO/.venv/bin/joe-cloud" --config "$config" "$@" >"$out" 2>&1 || status=$?
   trap - TERM
-  cat "$out"
+  # Printed by this shell: journald drops the unit from lines whose process has
+  # already exited, which hid cat's output from journalctl -u.
+  printf '%s\n' "$(<"$out")"
   case $status in
     0)
       date +%s >"$STATE_DIR/last-success"

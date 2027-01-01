@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # ExecCondition for the 3535 evening backup: exit 0 runs it, exit 1 skips.
-# The timer fires every 5 minutes all day so this can track how long the
+# The timer fires every 5 minutes from 17:00 so this can track how long the
 # laptop has been continuously on AC (closing the lid shuts it down, which
-# breaks the streak). A run needs: 18:00 or later, 30+ minutes on AC, no
-# success yet today, fewer than 2 attempts today and an hour since the last,
-# and working DNS. Also nags once a day when no backup succeeded in 3 days.
+# breaks the streak), and every 15 minutes before that for the reminder below.
+# A run needs: 18:00 or later, 30+ minutes on AC, no success yet today, fewer
+# than 2 attempts today and an hour since the last, and working DNS. Also nags
+# once a day when no backup succeeded in 3 days.
 
 source "$(dirname "$0")/lib.sh"
 

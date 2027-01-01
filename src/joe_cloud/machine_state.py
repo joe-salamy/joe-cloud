@@ -577,9 +577,12 @@ _DEVELOPER_COMMANDS: tuple[tuple[str, tuple[str, ...], bool], ...] = (
 def _collect_developer_tools(
     powershell: str | None, runner: CommandRunner, wrapper_path: str
 ) -> CollectorResult:
-    modules, module_warning = _powershell_json(
-        powershell, _MODULES_SCRIPT, "powershell_modules", runner
-    )
+    modules: object | None = None
+    module_warning: str | None = None
+    if powershell is not None:  # absent on Linux: nothing to list, not a failure
+        modules, module_warning = _powershell_json(
+            powershell, _MODULES_SCRIPT, "powershell_modules", runner
+        )
     payload: dict[str, object] = {"powershell_modules": modules, "tools": {}}
     warnings = [module_warning] if module_warning is not None else []
     successes = int(modules is not None)

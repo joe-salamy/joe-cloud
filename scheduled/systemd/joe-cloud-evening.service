@@ -8,6 +8,8 @@ WorkingDirectory=%h/Code/joe-cloud
 # Exit 1 = conditions not met: the run is skipped, not failed.
 ExecCondition=%h/Code/joe-cloud/scheduled/laptop-gate.sh
 ExecStart=%h/Code/joe-cloud/scheduled/laptop-evening.sh
+# A hung run would block the timer, and with it the stale-backup reminder.
+TimeoutStartSec=12h
 Nice=15
 IOSchedulingClass=idle
 # Keep hashing from heating the laptop: at most 2 of 16 threads.
